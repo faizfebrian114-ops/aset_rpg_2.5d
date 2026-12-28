@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ClassProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://combat/resources/class_profile.gd" id="1_class_profile"]
+[ext_resource type="Resource" path="res://combat/profiles/ranged_bow.tres" id="2_attack_ranged"]
+
+[resource]
+script = ExtResource("1_class_profile")
+class_id = &"ranger"
+display_name = "Ranger"
+model_path = "res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Characters/gltf/Ranger.glb"
+max_hp = 100.0
+move_speed = 5.0
+max_stamina = 108.0
+stamina_regen_rate = 31.0
+stamina_regen_delay = 0.55
+sprint_stamina_cost_per_sec = 14.0
+dodge_stamina_cost = 22.0
+dodge_speed = 12.4
+dodge_duration = 0.32
+dodge_iframe_duration = 0.27
+dodge_cooldown = 0.48
+attack_profile = ExtResource("2_attack_ranged")
+can_parry = false
+preferred_range = 7.5
+hud_icon_path = "res://assets/ui/icon_ranged.svg"
+recruit_cost = 120

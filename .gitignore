@@ -1,0 +1,23 @@
+﻿# Godot 4.8 cache & build artifacts
+.godot/
+/android/
+builds/
+
+# Arsip & executable lokal (hindari limit 100MB GitHub)
+*.zip
+*.rar
+*.7z
+*.exe
+*.pck
+
+# OS & temporary files
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+daftar_aset.txt
+
+video_demo/
+*.avi
+*.mp4

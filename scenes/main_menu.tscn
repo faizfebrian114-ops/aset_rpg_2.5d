@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/main_menu.gd" id="1_main_menu_script"]
+
+[node name="MainMenu" type="Node3D"]
+script = ExtResource("1_main_menu_script")
+
+[node name="DioramaWorld" type="Node3D" parent="."]
+
+[node name="DioramaCamera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.866025, 0.5, 0, -0.5, 0.866025, -0.35, 8.95, 12.9)
+current = true
+fov = 41.0
+
+[node name="TitleScreenLayer" type="CanvasLayer" parent="."]
+layer = 20

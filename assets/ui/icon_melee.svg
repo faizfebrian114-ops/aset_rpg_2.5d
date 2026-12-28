@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="shieldFace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3c5a82"/>
+      <stop offset="55%" stop-color="#223550"/>
+      <stop offset="100%" stop-color="#142033"/>
+    </linearGradient>
+    <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe699"/>
+      <stop offset="50%" stop-color="#d8a23e"/>
+      <stop offset="100%" stop-color="#8c5e18"/>
+    </linearGradient>
+    <linearGradient id="bladeLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#d2deeb"/>
+      <stop offset="100%" stop-color="#8ea0b5"/>
+    </linearGradient>
+    <linearGradient id="bladeDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9cb0c4"/>
+      <stop offset="100%" stop-color="#58697d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Heater Shield (Right/Center Back) -->
+  <path d="M26 11 L52 15 L50 36 C49 46 40 53 33 56 C26 53 17 46 16 36 L14 15 Z"
+        fill="url(#shieldFace)" stroke="url(#goldTrim)" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Shield Inner Highlight & Cross Emblem -->
+  <path d="M33 15 L47 18 L45.5 35 C44.5 43 38 48.5 33 51.2"
+        fill="none" stroke="#6d92c0" stroke-width="1.4" opacity="0.55"/>
+  <path d="M33 20 L33 47 M22 30 L44 30"
+        stroke="url(#goldTrim)" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
+  <circle cx="33" cy="30" r="3.4" fill="#ffe699" stroke="#7a4e10" stroke-width="1.2"/>
+
+  <!-- Diagonal Knight Sword (Foreground Bottom-Left to Top-Right) -->
+  <!-- Blade shadow/back half -->
+  <polygon points="21,39 51,9 55,9 55,13 25,43" fill="url(#bladeDark)"/>
+  <!-- Blade bright edge -->
+  <polygon points="21,39 51,9 55,9 23,41" fill="url(#bladeLight)"/>
+  <!-- Blade fuller line -->
+  <line x1="25" y1="39" x2="49" y2="15" stroke="#ffffff" stroke-width="1.1" opacity="0.8"/>
+
+  <!-- Crossguard -->
+  <path d="M14 35 L29 50 L26 53 L11 38 Z" fill="url(#goldTrim)" stroke="#5c3b0a" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- Grip -->
+  <line x1="19" y1="45" x2="11" y2="53" stroke="#6b3424" stroke-width="4.4" stroke-linecap="round"/>
+  <line x1="18" y1="46" x2="12" y2="52" stroke="#994d34" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Pommel -->
+  <circle cx="10" cy="54" r="3.6" fill="url(#goldTrim)" stroke="#5c3b0a" stroke-width="1.2"/>
+</svg>

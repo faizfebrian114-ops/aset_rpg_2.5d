@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ShieldProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/resources/shield_profile.gd" id="1_shield_profile"]
+
+[resource]
+script = ExtResource("1_shield_profile")
+shield_name = "Round Shield"
+mesh_path = "res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Assets/gltf/shield_round.gltf"
+attach_position = Vector3(0, 0, 0.18)
+attach_rotation_degrees = Vector3(0, 0, 0)
+physical_block_ratio = 0.5
+magic_block_ratio = 0.3
+parry_window = 0.28
+parry_cooldown = 0.3
+guard_knockback_mult = 0.45
+skill_id = &"none"
+skill_value = 0.0

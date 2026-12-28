@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="AttackProfile" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://combat/resources/attack_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://combat/resources/attack_phase.gd" id="2_phase"]
+[ext_resource type="PackedScene" path="res://combat/vfx/slash_arc_vfx.tscn" id="3_slash_vfx"]
+[ext_resource type="PackedScene" path="res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Assets/gltf/sword_2handed_color.gltf" id="4_sword"]
+[ext_resource type="PackedScene" path="res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Assets/gltf/shield_badge.gltf" id="5_shield"]
+
+[sub_resource type="Resource" id="Resource_windup"]
+script = ExtResource("2_phase")
+phase_name = &"windup"
+duration = 0.1
+trans_type = 10
+ease_type = 1
+blend_weight = 1.0
+bone_rotations_deg = {
+"chest": Vector3(-12, -32, -5),
+"hand.r": Vector3(0, 0, 0),
+"lowerarm.l": Vector3(0, 0, -65),
+"lowerarm.r": Vector3(0, 0, 72),
+"spine": Vector3(-8, -22, 0),
+"upperarm.l": Vector3(25, 15, -35),
+"upperarm.r": Vector3(-29.9, 53.5, 40.4),
+"wrist.r": Vector3(-15, 0, -25)
+}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = false
+
+[sub_resource type="Resource" id="Resource_swing"]
+script = ExtResource("2_phase")
+phase_name = &"swing"
+duration = 0.08
+trans_type = 5
+ease_type = 1
+blend_weight = 1.0
+bone_rotations_deg = {
+"chest": Vector3(16, 38, 6),
+"hand.r": Vector3(0, 0, 0),
+"lowerarm.l": Vector3(0, 0, -50),
+"lowerarm.r": Vector3(0, 0, 22),
+"spine": Vector3(10, 24, 0),
+"upperarm.l": Vector3(45, -15, 22),
+"upperarm.r": Vector3(-58.9, 33.6, 63.4),
+"wrist.r": Vector3(25, 0, -30)
+}
+spawn_slash_vfx = true
+trigger_melee_hit = true
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = true
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("2_phase")
+phase_name = &"recovery"
+duration = 0.18
+trans_type = 7
+ease_type = 2
+blend_weight = 0.0
+bone_rotations_deg = {}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = false
+
+[resource]
+script = ExtResource("1_profile")
+profile_id = &"melee_royal_blade"
+display_name = "Royal Slash (Royal Blade)"
+attack_kind = 0
+damage = 28.0
+knockback_force = 7.6
+cooldown = 0.36
+lunge_speed = 5.8
+hitstop_duration = 0.055
+camera_shake_intensity = 0.19
+camera_shake_duration = 0.15
+hit_spark_color = Color(1, 0.86, 0.28, 1)
+main_hand_weapon = ExtResource("4_sword")
+main_hand_rotation_deg = Vector3(0, 0, 0)
+off_hand_weapon = ExtResource("5_shield")
+off_hand_position = Vector3(0, 0, 0.18)
+off_hand_rotation_deg = Vector3(0, 0, 0)
+melee_range = 2.7
+melee_half_angle_deg = 78.0
+slash_vfx_scene = ExtResource("3_slash_vfx")
+slash_offset = Vector3(0, 1.08, 0.28)
+slash_tilt_deg = Vector3(0, 0, -24)
+slash_scale = Vector3(1.58, 1.58, 1.58)
+slash_color = Color(1, 0.98, 0.86, 1)
+slash_edge_color = Color(1, 0.78, 0.18, 1)
+phases = [SubResource("Resource_windup"), SubResource("Resource_swing"), SubResource("Resource_recovery")]

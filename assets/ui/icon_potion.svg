@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="potionRed" cx="40%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#ff9ea8"/>
+      <stop offset="45%" stop-color="#e82c48"/>
+      <stop offset="100%" stop-color="#7a0b20"/>
+    </radialGradient>
+    <linearGradient id="glassRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e8f6ff"/>
+      <stop offset="100%" stop-color="#7aa2bf"/>
+    </linearGradient>
+  </defs>
+  <!-- Cork -->
+  <rect x="27" y="7" width="10" height="7" rx="2" fill="#c78846" stroke="#5c3612" stroke-width="1.5"/>
+  <!-- Neck -->
+  <rect x="25" y="13" width="14" height="8" rx="2" fill="#b8d8eb" fill-opacity="0.45" stroke="url(#glassRim)" stroke-width="2"/>
+  <!-- Flask Body -->
+  <circle cx="32" cy="38" r="18" fill="url(#potionRed)" stroke="url(#glassRim)" stroke-width="2.6"/>
+  <!-- Liquid Meniscus & Highlight -->
+  <path d="M17 34 Q32 39 47 34" fill="none" stroke="#ffc2c9" stroke-width="1.8" opacity="0.7"/>
+  <path d="M21 29 A13 13 0 0 0 20 44" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.75"/>
+  <!-- Healing Cross Spark -->
+  <path d="M32 31 L32 45 M25 38 L39 38" stroke="#fff5f6" stroke-width="3.2" stroke-linecap="round" opacity="0.88"/>
+</svg>

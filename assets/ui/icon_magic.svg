@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="arcaneGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="35%" stop-color="#5ce8ff" stop-opacity="0.88"/>
+      <stop offset="70%" stop-color="#1b7be0" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#1b7be0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crystalGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#6bf0ff"/>
+      <stop offset="100%" stop-color="#1d6fd6"/>
+    </linearGradient>
+    <linearGradient id="staffWood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d49a57"/>
+      <stop offset="55%" stop-color="#7d4a21"/>
+      <stop offset="100%" stop-color="#40210c"/>
+    </linearGradient>
+    <linearGradient id="goldClaw" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffea9c"/>
+      <stop offset="100%" stop-color="#b57d24"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft Arcane Glow Behind Staff Head -->
+  <circle cx="43" cy="21" r="19" fill="url(#arcaneGlow)"/>
+
+  <!-- Wooden Staff Shaft -->
+  <line x1="11" y1="53" x2="38" y2="26" stroke="#2b1406" stroke-width="7.2" stroke-linecap="round"/>
+  <line x1="11" y1="53" x2="38" y2="26" stroke="url(#staffWood)" stroke-width="4.6" stroke-linecap="round"/>
+  <line x1="13" y1="50" x2="36" y2="27" stroke="#e8ba7e" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- Gold Collar & Bottom Cap -->
+  <line x1="31" y1="27" x2="37" y2="33" stroke="url(#goldClaw)" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="11" cy="53" r="3" fill="url(#goldClaw)" stroke="#5c3b0a" stroke-width="1"/>
+
+  <!-- Ornate Gold Crescent Prongs Holding Crystal -->
+  <path d="M35 29 C30 22 33 13 40 11" fill="none" stroke="url(#goldClaw)" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M35 29 C42 34 51 31 53 24" fill="none" stroke="url(#goldClaw)" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- Glowing Arcane Diamond Crystal -->
+  <polygon points="48,10 53,19 44,29 35,20" fill="url(#crystalGrad)" stroke="#d9fbff" stroke-width="1.4" stroke-linejoin="round"/>
+  <polygon points="48,12 50.5,19 44,25.5 41.5,18.5" fill="#ffffff" opacity="0.55"/>
+
+  <!-- Magic Sparkle Stars -->
+  <path d="M23 14 L24.6 17.4 L28 19 L24.6 20.6 L23 24 L21.4 20.6 L18 19 L21.4 17.4 Z" fill="#bdf7ff"/>
+  <path d="M54 35 L55.2 37.8 L58 39 L55.2 40.2 L54 43 L52.8 40.2 L50 39 L52.8 37.8 Z" fill="#94e8ff"/>
+  <circle cx="31" cy="11" r="1.6" fill="#ffffff"/>
+</svg>

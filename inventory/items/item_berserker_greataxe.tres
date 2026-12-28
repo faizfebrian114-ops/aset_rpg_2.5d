@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://inventory/item_data.gd" id="1_item_data"]
+[ext_resource type="Resource" path="res://combat/profiles/melee_berserker_greataxe.tres" id="2_profile"]
+
+[resource]
+script = ExtResource("1_item_data")
+item_id = &"berserker_greataxe"
+display_name = "Berserker Greataxe"
+item_type = 0
+allowed_classes = Array[StringName]([&"barbarian"])
+description = "Kapak agung bersepuh bara merah-emas yang melipatgandakan daya hancur ayunan Heavy Cleave."
+rarity = "Rare"
+max_stack = 1
+icon_path = "res://assets/ui/icon_berserker_greataxe.svg"
+attack_profile = ExtResource("2_profile")
+bonus_damage = 10.0
+heal_amount = 0.0
+companion_heal_amount = 0.0
+gold_value = 130

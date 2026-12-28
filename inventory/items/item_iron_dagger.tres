@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://inventory/item_data.gd" id="1_item_data"]
+[ext_resource type="Resource" path="res://combat/profiles/melee_rogue_dagger.tres" id="2_profile"]
+
+[resource]
+script = ExtResource("1_item_data")
+item_id = &"iron_dagger"
+display_name = "Iron Dagger"
+item_type = 0
+allowed_classes = Array[StringName]([&"rogue"])
+description = "Sepasang belati baja ringan yang dirancang untuk serangan jarak dekat beruntun dan kritikal mematikan."
+rarity = "Common"
+max_stack = 1
+icon_path = "res://assets/ui/icon_rogue.svg"
+attack_profile = ExtResource("2_profile")
+bonus_damage = 0.0
+heal_amount = 0.0
+companion_heal_amount = 0.0
+gold_value = 25

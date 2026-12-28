@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="AttackProfile" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://combat/resources/attack_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://combat/resources/attack_phase.gd" id="2_phase"]
+[ext_resource type="PackedScene" path="res://combat/vfx/slash_arc_vfx.tscn" id="3_slash_vfx"]
+[ext_resource type="PackedScene" path="res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Assets/gltf/dagger.gltf" id="4_dagger"]
+
+[sub_resource type="Resource" id="Resource_windup"]
+script = ExtResource("2_phase")
+phase_name = &"quick_poise"
+duration = 0.055
+trans_type = 10
+ease_type = 1
+blend_weight = 1.0
+bone_rotations_deg = {
+"chest": Vector3(-6, -26, -4),
+"hand.r": Vector3(0, 0, 0),
+"lowerarm.l": Vector3(0, 0, -74),
+"lowerarm.r": Vector3(0, 0, 78),
+"spine": Vector3(-4, -18, 0),
+"upperarm.l": Vector3(18, 14, -36),
+"upperarm.r": Vector3(-24.0, 48.0, 36.0),
+"wrist.r": Vector3(-12, 0, -22)
+}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = false
+
+[sub_resource type="Resource" id="Resource_swing"]
+script = ExtResource("2_phase")
+phase_name = &"dagger_slice"
+duration = 0.055
+trans_type = 5
+ease_type = 1
+blend_weight = 1.0
+bone_rotations_deg = {
+"chest": Vector3(14, 34, 5),
+"hand.r": Vector3(0, 0, 0),
+"lowerarm.l": Vector3(0, 0, -54),
+"lowerarm.r": Vector3(0, 0, 20),
+"spine": Vector3(9, 22, 0),
+"upperarm.l": Vector3(38, -16, 18),
+"upperarm.r": Vector3(-54.0, 30.0, 58.0),
+"wrist.r": Vector3(22, 0, -26)
+}
+spawn_slash_vfx = true
+trigger_melee_hit = true
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = true
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("2_phase")
+phase_name = &"recovery"
+duration = 0.10
+trans_type = 7
+ease_type = 2
+blend_weight = 0.0
+bone_rotations_deg = {}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = false
+
+[resource]
+script = ExtResource("1_profile")
+profile_id = &"melee_rogue_dagger"
+display_name = "Quick Dagger Slash (Iron Dagger)"
+attack_kind = 0
+damage = 19.0
+knockback_force = 4.2
+cooldown = 0.22
+lunge_speed = 6.4
+hitstop_duration = 0.038
+camera_shake_intensity = 0.11
+camera_shake_duration = 0.10
+hit_spark_color = Color(0.82, 0.54, 1, 1)
+main_hand_weapon = ExtResource("4_dagger")
+main_hand_rotation_deg = Vector3(0, 0, 0)
+off_hand_weapon = ExtResource("4_dagger")
+off_hand_rotation_deg = Vector3(0, 0, 0)
+melee_range = 1.95
+melee_half_angle_deg = 64.0
+slash_vfx_scene = ExtResource("3_slash_vfx")
+slash_offset = Vector3(0, 1.04, 0.22)
+slash_tilt_deg = Vector3(0, 0, 22)
+slash_scale = Vector3(1.16, 1.16, 1.16)
+slash_color = Color(0.96, 0.93, 1, 1)
+slash_edge_color = Color(0.68, 0.36, 1, 1)
+phases = [SubResource("Resource_windup"), SubResource("Resource_swing"), SubResource("Resource_recovery")]

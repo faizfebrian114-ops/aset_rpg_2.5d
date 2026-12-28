@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="AttackProfile" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://combat/resources/attack_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://combat/resources/attack_phase.gd" id="2_phase"]
+[ext_resource type="PackedScene" path="res://combat/projectiles/arrow_projectile.tscn" id="3_arrow_proj"]
+[ext_resource type="PackedScene" path="res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Assets/gltf/arrow_bow.gltf" id="4_arrow_gltf"]
+[ext_resource type="PackedScene" path="res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Assets/gltf/bow_withString.gltf" id="5_bow"]
+
+[sub_resource type="Resource" id="Resource_aim"]
+script = ExtResource("2_phase")
+phase_name = &"aim_draw"
+duration = 0.2
+trans_type = 2
+ease_type = 1
+blend_weight = 1.0
+bone_rotations_deg = {
+"chest": Vector3(2, -34, 0),
+"lowerarm.l": Vector3(0, 0, -8),
+"lowerarm.r": Vector3(0, 0, 122),
+"spine": Vector3(0, -22, 0),
+"upperarm.l": Vector3(-4, -32, -34),
+"upperarm.r": Vector3(6, -5, 32),
+"wrist.l": Vector3(0, 0, 8),
+"wrist.r": Vector3(0, 0, -10)
+}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = false
+
+[sub_resource type="Resource" id="Resource_recoil"]
+script = ExtResource("2_phase")
+phase_name = &"fire_recoil"
+duration = 0.09
+trans_type = 5
+ease_type = 1
+blend_weight = 1.0
+bone_rotations_deg = {
+"chest": Vector3(-6, -38, 0),
+"lowerarm.l": Vector3(0, 0, -14),
+"lowerarm.r": Vector3(0, 0, 96),
+"spine": Vector3(-4, -25, 0),
+"upperarm.l": Vector3(-16, -32, -32),
+"upperarm.r": Vector3(14, -15, -8),
+"wrist.l": Vector3(0, 0, 12),
+"wrist.r": Vector3(0, 0, -4)
+}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = true
+apply_lunge = false
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("2_phase")
+phase_name = &"recovery"
+duration = 0.17
+trans_type = 7
+ease_type = 2
+blend_weight = 0.0
+bone_rotations_deg = {}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = false
+
+[resource]
+script = ExtResource("1_profile")
+profile_id = &"ranged_elven_bow"
+display_name = "Elven Shot (Elven Bow)"
+attack_kind = 1
+damage = 22.0
+knockback_force = 5.0
+cooldown = 0.44
+lunge_speed = 0.0
+hitstop_duration = 0.05
+camera_shake_intensity = 0.14
+camera_shake_duration = 0.12
+hit_spark_color = Color(0.45, 1, 0.72, 1)
+off_hand_weapon = ExtResource("5_bow")
+off_hand_position = Vector3(0.02, 0, 0)
+off_hand_rotation_deg = Vector3(-12, -14, 180)
+projectile_scene = ExtResource("3_arrow_proj")
+projectile_model_scene = ExtResource("4_arrow_gltf")
+projectile_spawn_bone = &"handslot.l"
+projectile_spawn_offset = Vector3(0, 0.04, 0.32)
+projectile_speed = 28.0
+projectile_color = Color(0.38, 1, 0.68, 0.92)
+phases = [SubResource("Resource_aim"), SubResource("Resource_recoil"), SubResource("Resource_recovery")]

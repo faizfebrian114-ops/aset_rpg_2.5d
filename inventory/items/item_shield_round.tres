@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://inventory/item_data.gd" id="1_item_data"]
+[ext_resource type="Resource" path="res://combat/shields/shield_round.tres" id="2_shield"]
+
+[resource]
+script = ExtResource("1_item_data")
+item_id = &"shield_round"
+display_name = "Round Shield"
+item_type = 1
+allowed_classes = Array[StringName]([&"knight"])
+description = "Tameng bundar kayu berlapis besi yang ringan dengan durasi Perfect Parry ekstra lebar (0.28d)."
+rarity = "Common"
+max_stack = 1
+icon_path = "res://assets/ui/icon_shield_round.svg"
+shield_profile = ExtResource("2_shield")
+bonus_damage = 0.0
+heal_amount = 0.0
+companion_heal_amount = 0.0
+gold_value = 30

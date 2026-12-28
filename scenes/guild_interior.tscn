@@ -1,0 +1,137 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/guild_interior.gd" id="1_guild_interior_script"]
+[ext_resource type="Script" path="res://scenes/interactable_npc.gd" id="2_npc_script"]
+[ext_resource type="Script" path="res://scenes/scene_transition_portal.gd" id="3_portal_script"]
+
+[sub_resource type="Environment" id="Environment_interior"]
+background_mode = 1
+background_color = Color(0.045, 0.035, 0.03, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.31, 0.22, 1)
+ambient_light_energy = 0.76
+tonemap_mode = 3
+tonemap_exposure = 1.06
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.05
+ssao_intensity = 1.95
+ssao_power = 1.5
+ssao_detail = 0.65
+ssao_horizon = 0.08
+ssao_sharpness = 0.96
+ssao_light_affect = 0.14
+glow_enabled = true
+glow_normalized = true
+glow_intensity = 0.52
+glow_strength = 0.94
+glow_bloom = 0.08
+glow_blend_mode = 2
+glow_hdr_threshold = 1.05
+glow_hdr_scale = 2.0
+adjustment_enabled = true
+adjustment_brightness = 1.02
+adjustment_contrast = 1.06
+adjustment_saturation = 1.08
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_guild"]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 1
+cell_size = 0.2
+cell_height = 0.15
+agent_height = 1.8
+agent_radius = 0.48
+agent_max_climb = 0.35
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(16.4, 0.5, 12.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ns"]
+size = Vector3(16.8, 4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ew"]
+size = Vector3(0.8, 4, 12.8)
+
+[node name="GuildInterior" type="Node3D"]
+script = ExtResource("1_guild_interior_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_interior")
+
+[node name="IndoorKeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.642788, 0.409576, -0.647362, 0, 0.845066, 0.534662, 0.766044, -0.343674, 0.5432, 0, 12, 0)
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 0.68
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.0
+shadow_opacity = 0.58
+shadow_blur = 1.4
+directional_shadow_mode = 2
+directional_shadow_max_distance = 36.0
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_guild")
+
+[node name="RoomBounds" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="FloorCollision" type="CollisionShape3D" parent="NavigationRegion3D/RoomBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="WallNorth" type="CollisionShape3D" parent="NavigationRegion3D/RoomBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -6.15)
+shape = SubResource("BoxShape3D_wall_ns")
+
+[node name="WallWest" type="CollisionShape3D" parent="NavigationRegion3D/RoomBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.15, 2, 0)
+shape = SubResource("BoxShape3D_wall_ew")
+
+[node name="WallEast" type="CollisionShape3D" parent="NavigationRegion3D/RoomBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.15, 2, 0)
+shape = SubResource("BoxShape3D_wall_ew")
+
+[node name="WallSouthCutaway" type="CollisionShape3D" parent="NavigationRegion3D/RoomBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 6.25)
+shape = SubResource("BoxShape3D_wall_ns")
+
+[node name="Architecture" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="FurnitureAndProps" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="NPCs" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="GuildMasterNPC" type="StaticBody3D" parent="NavigationRegion3D/NPCs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -4.15)
+script = ExtResource("2_npc_script")
+npc_id = &"guild_master"
+npc_name = "Komandan Aldric"
+npc_role_title = "GUILD MASTER"
+character_model_path = "res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Characters/gltf/Knight.glb"
+right_hand_prop_path = "res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Assets/gltf/sword_2handed_color.gltf"
+left_hand_prop_path = "res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Assets/gltf/spellbook_closed.gltf"
+interact_radius = 3.25
+look_at_player_radius = 5.6
+prompt_action_text = "[F] Bicara"
+accent_color = Color(1, 0.88, 0.4, 1)
+idle_anim_name = &"Idle_A"
+
+[node name="ExitToVillagePortal" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.15)
+script = ExtResource("3_portal_script")
+target_scene_path = "res://scenes/village_hub.tscn"
+prompt_text = "[F] Keluar ke Desa"
+landmark_title = "KELUAR KE DESA"
+target_spawn_point = &"guild_door"
+spawn_tag_on_arrive = &"guild_door"
+interact_radius = 2.25
+accent_color = Color(1, 0.88, 0.44, 1)
+
+[node name="AtmosphereFX" type="Node3D" parent="."]
+
+[node name="SpawnMarkers" type="Node3D" parent="."]
+
+[node name="EntranceSpawn" type="Marker3D" parent="SpawnMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 3.65)
+
+[node name="Companions" type="Node3D" parent="."]

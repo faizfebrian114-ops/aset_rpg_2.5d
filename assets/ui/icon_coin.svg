@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="coinFace" cx="38%" cy="35%" r="62%">
+      <stop offset="0%" stop-color="#fff6b8"/>
+      <stop offset="45%" stop-color="#ffd24a"/>
+      <stop offset="100%" stop-color="#b87814"/>
+    </radialGradient>
+    <linearGradient id="coinRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe98a"/>
+      <stop offset="100%" stop-color="#7d4c08"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="23" fill="url(#coinFace)" stroke="url(#coinRim)" stroke-width="4"/>
+  <circle cx="32" cy="32" r="17" fill="none" stroke="#fff3ad" stroke-width="1.6" opacity="0.75"/>
+  <polygon points="32,18 36.5,27.5 46,32 36.5,36.5 32,46 27.5,36.5 18,32 27.5,27.5" fill="#fff4b2" stroke="#8f580a" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>

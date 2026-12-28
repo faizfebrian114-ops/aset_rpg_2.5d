@@ -1,0 +1,93 @@
+[gd_resource type="Resource" script_class="AttackProfile" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://combat/resources/attack_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://combat/resources/attack_phase.gd" id="2_phase"]
+[ext_resource type="PackedScene" path="res://combat/vfx/magic_charge_vfx.tscn" id="3_charge_vfx"]
+[ext_resource type="PackedScene" path="res://combat/projectiles/magic_projectile.tscn" id="4_magic_proj"]
+[ext_resource type="PackedScene" path="res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Assets/gltf/staff.gltf" id="5_staff"]
+
+[sub_resource type="Resource" id="Resource_charge"]
+script = ExtResource("2_phase")
+phase_name = &"arcane_charge"
+duration = 0.24
+trans_type = 7
+ease_type = 1
+blend_weight = 1.0
+bone_rotations_deg = {
+"chest": Vector3(-10, -14, 0),
+"lowerarm.l": Vector3(0, 0, -50),
+"lowerarm.r": Vector3(0, 0, 58),
+"spine": Vector3(-6, -8, 0),
+"upperarm.l": Vector3(35, 10, -35),
+"upperarm.r": Vector3(-75.1, -35.6, 131.3),
+"wrist.r": Vector3(0, 0, -18)
+}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = true
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = false
+
+[sub_resource type="Resource" id="Resource_cast"]
+script = ExtResource("2_phase")
+phase_name = &"spell_cast"
+duration = 0.09
+trans_type = 5
+ease_type = 1
+blend_weight = 1.0
+bone_rotations_deg = {
+"chest": Vector3(14, 20, 0),
+"lowerarm.l": Vector3(0, 0, -40),
+"lowerarm.r": Vector3(0, 0, 18),
+"spine": Vector3(8, 12, 0),
+"upperarm.l": Vector3(45, -10, 15),
+"upperarm.r": Vector3(-64.2, 110.6, 6.2),
+"wrist.r": Vector3(0, 0, -28)
+}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = false
+stop_charge_vfx = true
+fire_projectile = true
+apply_lunge = false
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("2_phase")
+phase_name = &"recovery"
+duration = 0.19
+trans_type = 7
+ease_type = 2
+blend_weight = 0.0
+bone_rotations_deg = {}
+spawn_slash_vfx = false
+trigger_melee_hit = false
+start_charge_vfx = false
+stop_charge_vfx = false
+fire_projectile = false
+apply_lunge = false
+
+[resource]
+script = ExtResource("1_profile")
+profile_id = &"magic_elder_staff"
+display_name = "Solar Arcane Cast (Elder Staff)"
+attack_kind = 2
+damage = 32.0
+knockback_force = 6.2
+cooldown = 0.52
+lunge_speed = 0.0
+hitstop_duration = 0.055
+camera_shake_intensity = 0.2
+camera_shake_duration = 0.16
+hit_spark_color = Color(1, 0.84, 0.34, 1)
+main_hand_weapon = ExtResource("5_staff")
+main_hand_rotation_deg = Vector3(0, 0, 0)
+charge_vfx_scene = ExtResource("3_charge_vfx")
+charge_slot_bone = &"handslot.r"
+charge_local_offset = Vector3(0, 1.08, 0)
+projectile_scene = ExtResource("4_magic_proj")
+projectile_spawn_bone = &"handslot.r"
+projectile_spawn_offset = Vector3(0, 0.12, 0.35)
+projectile_speed = 20.5
+projectile_color = Color(1, 0.78, 0.26, 1)
+phases = [SubResource("Resource_charge"), SubResource("Resource_cast"), SubResource("Resource_recovery")]

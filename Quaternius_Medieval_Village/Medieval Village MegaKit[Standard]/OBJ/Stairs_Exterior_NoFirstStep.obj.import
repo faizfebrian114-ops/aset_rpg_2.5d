@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cclonnmfgjn20"
+path="res://.godot/imported/Stairs_Exterior_NoFirstStep.obj-b9992eff5496ae8da6eb1532c10cc63d.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Stairs_Exterior_NoFirstStep.obj-b9992eff5496ae8da6eb1532c10cc63d.mesh"]
+
+source_file="res://Quaternius_Medieval_Village/Medieval Village MegaKit[Standard]/OBJ/Stairs_Exterior_NoFirstStep.obj"
+dest_files=["res://.godot/imported/Stairs_Exterior_NoFirstStep.obj-b9992eff5496ae8da6eb1532c10cc63d.mesh", "res://.godot/imported/Stairs_Exterior_NoFirstStep.obj-b9992eff5496ae8da6eb1532c10cc63d.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

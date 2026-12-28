@@ -1,0 +1,315 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/forest_outskirts.gd" id="1_forest_script"]
+[ext_resource type="PackedScene" path="res://KayKit_Dungeon_Pack_1.1_FREE/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/chest_gold.gltf" id="2_chest_gold"]
+[ext_resource type="Shader" path="res://shaders/stylized_forest_ground.gdshader" id="3_ground_shader"]
+[ext_resource type="Script" path="res://inventory/interactable_chest.gd" id="4_chest_script"]
+[ext_resource type="Script" path="res://scenes/scene_transition_portal.gd" id="5_portal_script"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.18, 0.42, 0.72, 1)
+sky_horizon_color = Color(0.86, 0.76, 0.58, 1)
+sky_curve = 0.18
+ground_bottom_color = Color(0.08, 0.14, 0.1, 1)
+ground_horizon_color = Color(0.32, 0.42, 0.34, 1)
+sun_angle_max = 24.0
+sun_curve = 0.12
+
+[sub_resource type="Sky" id="Sky_outdoor"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_outdoor"]
+background_mode = 2
+sky = SubResource("Sky_outdoor")
+ambient_light_source = 3
+ambient_light_color = Color(0.294, 0.42, 0.541, 1)
+ambient_light_sky_contribution = 0.18
+ambient_light_energy = 0.58
+tonemap_mode = 3
+tonemap_exposure = 1.05
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.15
+ssao_intensity = 2.05
+ssao_power = 1.6
+ssao_detail = 0.65
+ssao_horizon = 0.08
+ssao_sharpness = 0.96
+ssao_light_affect = 0.14
+glow_enabled = true
+glow_normalized = true
+glow_intensity = 0.48
+glow_strength = 0.92
+glow_bloom = 0.07
+glow_blend_mode = 2
+glow_hdr_threshold = 1.05
+glow_hdr_scale = 2.0
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.64, 0.72, 0.78, 1)
+fog_light_energy = 0.72
+fog_sun_scatter = 0.24
+fog_density = 0.40
+fog_sky_affect = 0.15
+fog_depth_curve = 1.45
+fog_depth_begin = 14.0
+fog_depth_end = 52.0
+adjustment_enabled = true
+adjustment_brightness = 1.0
+adjustment_contrast = 1.06
+adjustment_saturation = 1.1
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_forest"]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 1
+cell_size = 0.2
+cell_height = 0.15
+agent_height = 1.8
+agent_radius = 0.5
+agent_max_climb = 0.35
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(56, 0.5, 32)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_west"]
+size = Vector3(0.8, 4, 18)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_east"]
+size = Vector3(0.8, 4, 20)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ns_long"]
+size = Vector3(34.5, 4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_z3_west_seg"]
+size = Vector3(6.6, 4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_z3_north_east_seg"]
+size = Vector3(5.1, 4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_z3_south_east_seg"]
+size = Vector3(4.9, 4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_nbranch_side"]
+size = Vector3(0.8, 4, 4.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_nbranch_end"]
+size = Vector3(6.4, 4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_sbranch_side"]
+size = Vector3(0.8, 4, 5.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_sbranch_end"]
+size = Vector3(6.6, 4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_step"]
+size = Vector3(0.8, 4, 2)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_forest_ground"]
+render_priority = 0
+shader = ExtResource("3_ground_shader")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_seamless_ground"]
+material = SubResource("ShaderMaterial_forest_ground")
+size = Vector2(180, 140)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone_dais_rim"]
+albedo_color = Color(0.34, 0.36, 0.38, 1)
+roughness = 0.92
+metallic_specular = 0.15
+
+[sub_resource type="BoxMesh" id="BoxMesh_dais_base"]
+material = SubResource("StandardMaterial3D_stone_dais_rim")
+size = Vector3(3.1, 0.08, 3.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone_dais_top"]
+albedo_color = Color(0.49, 0.48, 0.45, 1)
+roughness = 0.88
+metallic_specular = 0.18
+
+[sub_resource type="BoxMesh" id="BoxMesh_dais_top"]
+material = SubResource("StandardMaterial3D_stone_dais_top")
+size = Vector3(2.55, 0.06, 2.95)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_chest"]
+size = Vector3(1.25, 1, 1.75)
+
+[node name="ForestOutskirts" type="Node3D"]
+script = ExtResource("1_forest_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_outdoor")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.559193, 0.487296, -0.670706, 0, 0.809017, 0.587785, 0.829038, -0.328685, 0.452397, 0, 14, 0)
+light_color = Color(1, 0.886, 0.702, 1)
+light_energy = 1.56
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.1
+shadow_opacity = 0.68
+shadow_blur = 1.35
+directional_shadow_mode = 2
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 64.0
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_forest")
+
+[node name="GroundAndBounds" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="FloorCollision" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="WallWest" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.8, 2, 0)
+shape = SubResource("BoxShape3D_wall_west")
+
+[node name="WallEast" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.4, 2, 0)
+shape = SubResource("BoxShape3D_wall_east")
+
+[node name="WallNorthZone12" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.75, 2, -6.9)
+shape = SubResource("BoxShape3D_wall_ns_long")
+
+[node name="WallNorthZone3West" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 2, -8.1)
+shape = SubResource("BoxShape3D_wall_z3_west_seg")
+
+[node name="WallNorthZone3East" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.25, 2, -8.1)
+shape = SubResource("BoxShape3D_wall_z3_north_east_seg")
+
+[node name="WallNorthBranchWest" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.1, 2, -9.9)
+shape = SubResource("BoxShape3D_wall_nbranch_side")
+
+[node name="WallNorthBranchEast" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.7, 2, -9.9)
+shape = SubResource("BoxShape3D_wall_nbranch_side")
+
+[node name="WallNorthBranchEnd" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.9, 2, -11.9)
+shape = SubResource("BoxShape3D_wall_nbranch_end")
+
+[node name="WallNorthStep" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 2, -7.5)
+shape = SubResource("BoxShape3D_wall_step")
+
+[node name="WallSouthZone12" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.75, 2, 6.7)
+shape = SubResource("BoxShape3D_wall_ns_long")
+
+[node name="WallSouthZone3West" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 2, 7.7)
+shape = SubResource("BoxShape3D_wall_z3_west_seg")
+
+[node name="WallSouthZone3East" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.35, 2, 7.7)
+shape = SubResource("BoxShape3D_wall_z3_south_east_seg")
+
+[node name="WallSouthBranchWest" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.1, 2, 9.9)
+shape = SubResource("BoxShape3D_wall_sbranch_side")
+
+[node name="WallSouthBranchEast" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.9, 2, 9.9)
+shape = SubResource("BoxShape3D_wall_sbranch_side")
+
+[node name="WallSouthBranchEnd" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 2, 12.3)
+shape = SubResource("BoxShape3D_wall_sbranch_end")
+
+[node name="WallSouthStep" type="CollisionShape3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 2, 7.2)
+shape = SubResource("BoxShape3D_wall_step")
+
+[node name="GroundTerrainMesh" type="MeshInstance3D" parent="NavigationRegion3D/GroundAndBounds"]
+mesh = SubResource("PlaneMesh_seamless_ground")
+
+[node name="SanctuaryStoneDaisBase" type="MeshInstance3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.9, 0.04, -0.4)
+mesh = SubResource("BoxMesh_dais_base")
+
+[node name="SanctuaryStoneDaisTop" type="MeshInstance3D" parent="NavigationRegion3D/GroundAndBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.9, 0.09, -0.4)
+mesh = SubResource("BoxMesh_dais_top")
+
+[node name="WestVillageGate" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="Zone1_Camp" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="Zone2_ForestTrail" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="Zone3_FinalClearing" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="TreasureChestLandmark" type="StaticBody3D" parent="NavigationRegion3D/Zone3_FinalClearing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.05, 0.12, -0.4)
+script = ExtResource("4_chest_script")
+
+[node name="Zone3_NorthTrail" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="Zone3_SouthDungeon" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="WestVillagePortal" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0, 1)
+script = ExtResource("5_portal_script")
+target_scene_path = "res://scenes/village_hub.tscn"
+prompt_text = "[F] Kembali ke Desa"
+landmark_title = "<- DESA OAKVALE"
+target_spawn_point = &"east_gate"
+spawn_tag_on_arrive = &"east_gate"
+interact_radius = 2.65
+accent_color = Color(1, 0.88, 0.44, 1)
+
+[node name="SouthDungeonPortal" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.1, 10.55)
+script = ExtResource("5_portal_script")
+target_scene_path = "res://scenes/mini_dungeon.tscn"
+prompt_text = "[F] Masuk Dungeon (Ancient Crypt)"
+landmark_title = "ANCIENT CRYPT (DUNGEON)"
+target_spawn_point = &"crypt_entrance"
+spawn_tag_on_arrive = &"from_forest"
+interact_radius = 2.65
+accent_color = Color(0.82, 0.58, 1, 1)
+
+[node name="ChestCollision" type="CollisionShape3D" parent="NavigationRegion3D/Zone3_FinalClearing/TreasureChestLandmark"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_chest")
+
+[node name="ChestGoldVisual" parent="NavigationRegion3D/Zone3_FinalClearing/TreasureChestLandmark" instance=ExtResource("2_chest_gold")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[node name="BackdropForest" type="Node3D" parent="."]
+
+[node name="ForegroundLowProps" type="Node3D" parent="."]
+
+[node name="AtmosphereFX" type="Node3D" parent="."]
+
+[node name="SpawnMarkers" type="Node3D" parent="."]
+
+[node name="PlayerSpawn" type="Marker3D" parent="SpawnMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0.05, 1.2)
+
+[node name="Encounter1_Warrior" type="Marker3D" parent="SpawnMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.05, 0.7)
+
+[node name="Encounter1_Rogue" type="Marker3D" parent="SpawnMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0.05, -1.7)
+
+[node name="Encounter2_Warrior" type="Marker3D" parent="SpawnMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.05, 0.6)
+
+[node name="Encounter2_Rogue" type="Marker3D" parent="SpawnMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.2, 0.05, -2.9)
+
+[node name="Encounter2_Mage" type="Marker3D" parent="SpawnMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.6, 0.05, 2.3)
+
+[node name="DungeonEntranceSpawn" type="Marker3D" parent="SpawnMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.05, 8.85)
+
+[node name="Companions" type="Node3D" parent="."]
+
+[node name="Enemies" type="Node3D" parent="."]

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ClassProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://combat/resources/class_profile.gd" id="1_class_profile"]
+[ext_resource type="Resource" path="res://combat/profiles/melee_rogue_dagger.tres" id="2_attack_dagger"]
+
+[resource]
+script = ExtResource("1_class_profile")
+class_id = &"rogue"
+display_name = "Rogue"
+model_path = "res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Characters/gltf/Rogue_Hooded.glb"
+fallback_model_path = "res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Characters/gltf/Rogue.glb"
+max_hp = 105.0
+move_speed = 5.43
+crit_chance_bonus = 0.25
+max_stamina = 115.0
+stamina_regen_rate = 34.0
+stamina_regen_delay = 0.48
+sprint_stamina_cost_per_sec = 13.0
+dodge_stamina_cost = 20.0
+dodge_speed = 13.4
+dodge_duration = 0.31
+dodge_iframe_duration = 0.28
+dodge_cooldown = 0.45
+attack_profile = ExtResource("2_attack_dagger")
+can_parry = false
+special_ability_id = &"smoke_bomb"
+preferred_range = 1.7
+hud_icon_path = "res://assets/ui/icon_rogue.svg"
+recruit_cost = 55

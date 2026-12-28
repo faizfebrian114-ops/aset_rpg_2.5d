@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ClassProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://combat/resources/class_profile.gd" id="1_class_profile"]
+[ext_resource type="Resource" path="res://combat/profiles/melee_barbarian_axe.tres" id="2_attack_axe"]
+
+[resource]
+script = ExtResource("1_class_profile")
+class_id = &"barbarian"
+display_name = "Barbarian"
+model_path = "res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Characters/gltf/Barbarian.glb"
+max_hp = 175.0
+move_speed = 4.25
+crit_chance_bonus = 0.0
+max_stamina = 110.0
+stamina_regen_rate = 26.0
+stamina_regen_delay = 0.72
+sprint_stamina_cost_per_sec = 17.5
+dodge_stamina_cost = 30.0
+dodge_speed = 10.6
+dodge_duration = 0.36
+dodge_iframe_duration = 0.24
+dodge_cooldown = 0.65
+attack_profile = ExtResource("2_attack_axe")
+can_parry = false
+special_ability_id = &"heavy_cleave"
+preferred_range = 2.2
+hud_icon_path = "res://assets/ui/icon_barbarian.svg"
+recruit_cost = 60

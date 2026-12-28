@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://pan4u8phkamq"
+path="res://.godot/imported/Wall_UnevenBrick_Door_Flat.obj-cdc12391a3f9ee4e07a55907b2a6a7ee.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Wall_UnevenBrick_Door_Flat.obj-cdc12391a3f9ee4e07a55907b2a6a7ee.mesh"]
+
+source_file="res://Quaternius_Medieval_Village/Medieval Village MegaKit[Standard]/OBJ/Wall_UnevenBrick_Door_Flat.obj"
+dest_files=["res://.godot/imported/Wall_UnevenBrick_Door_Flat.obj-cdc12391a3f9ee4e07a55907b2a6a7ee.mesh", "res://.godot/imported/Wall_UnevenBrick_Door_Flat.obj-cdc12391a3f9ee4e07a55907b2a6a7ee.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
