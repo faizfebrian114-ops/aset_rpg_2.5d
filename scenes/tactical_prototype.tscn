@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tactical/core/tactical_combat_manager.gd" id="1_manager"]
+[ext_resource type="Script" path="res://tactical/grid/tactical_grid.gd" id="2_grid"]
+[ext_resource type="Script" path="res://tactical/ui/tactical_hud.gd" id="3_hud"]
+
+[sub_resource type="Environment" id="Vault"]
+background_mode = 1
+background_color = Color(0.034, 0.047, 0.082, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.76, 0.82, 1, 1)
+ambient_light_energy = 0.53
+
+[sub_resource type="StandardMaterial3D" id="Stone"]
+albedo_color = Color(0.13, 0.14, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="Base"]
+material = SubResource("Stone")
+size = Vector3(20.6, 0.6, 20.6)
+
+[sub_resource type="StandardMaterial3D" id="Bronze"]
+albedo_color = Color(0.8, 0.55, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="Trim"]
+material = SubResource("Bronze")
+size = Vector3(20.25, 0.05, 20.25)
+
+[node name="TacticalPrototype" type="Node3D"]
+script = ExtResource("1_manager")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Vault")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-52, -35, 0)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 0.85
+shadow_enabled = true
+directional_shadow_max_distance = 55.0
+
+[node name="AmberLight" type="OmniLight3D" parent="."]
+position = Vector3(-8, 3, -8)
+light_color = Color(1, 0.51, 0.18, 1)
+light_energy = 3.5
+omni_range = 10.0
+
+[node name="IceLight" type="OmniLight3D" parent="."]
+position = Vector3(8, 3, 8)
+light_color = Color(0.22, 0.56, 1, 1)
+light_energy = 3.5
+omni_range = 10.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 27.189, 13.53)
+rotation_degrees = Vector3(-65, 0, 0)
+projection = 1
+size = 26.8
+current = true
+
+[node name="Dais" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.45, 0)
+mesh = SubResource("Base")
+
+[node name="Trim" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.15, 0)
+mesh = SubResource("Trim")
+
+[node name="Grout" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.36, 0)
+scale = Vector3(0.97, 1, 0.97)
+mesh = SubResource("Base")
+
+[node name="Grid" type="Node3D" parent="."]
+script = ExtResource("2_grid")
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="Interface"]
+script = ExtResource("3_hud")
