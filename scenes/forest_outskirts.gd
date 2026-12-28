@@ -2008,9 +2008,12 @@ func _bake_forest_navigation_mesh() -> void:
 	nav_mesh.geometry_collision_mask = 1
 	nav_mesh.cell_size = 0.20
 	nav_mesh.cell_height = 0.15
+	var map_rid: RID = _nav_region.get_navigation_map()
+	NavigationServer3D.map_set_cell_size(map_rid, nav_mesh.cell_size)
+	NavigationServer3D.map_set_cell_height(map_rid, nav_mesh.cell_height)
 	nav_mesh.agent_height = 1.80
-	nav_mesh.agent_radius = 0.50
-	nav_mesh.agent_max_climb = 0.35
+	nav_mesh.agent_radius = 0.40
+	nav_mesh.agent_max_climb = 0.30
 	nav_mesh.agent_max_slope = 45.0
 
 	var source_data: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()

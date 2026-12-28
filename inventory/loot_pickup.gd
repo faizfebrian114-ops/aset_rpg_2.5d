@@ -271,6 +271,15 @@ func _find_alive_player() -> Node3D:
 	return p as Node3D
 
 
+func collect_before_transition(player_node: Node3D, spawn_pos: Vector3) -> void:
+	_collect_into_player(player_node)
+	if not _collected:
+		# Carry overflow to the next entrance instead of deleting it.
+		_spawn_origin = spawn_pos
+		_landing_pos = spawn_pos
+		global_position = spawn_pos
+
+
 func _collect_into_player(player_node: Node3D) -> void:
 	if _collected:
 		return
@@ -279,12 +288,14 @@ func _collect_into_player(player_node: Node3D) -> void:
 	if is_gold:
 		_collected = true
 		InventoryManager.add_gold(gold_amount, true)
+		SaveManager.mark_inventory_dirty()
 		HitFeedback.spawn_loot_callout("+%d Gold" % gold_amount, callout_pos, Color(1.0, 0.86, 0.28))
 		HitFeedback.spawn_hit_spark(global_position, _glow_color)
 		queue_free()
 	elif item_data != null:
 		if InventoryManager.add_item(item_data, item_qty, true):
 			_collected = true
+			SaveManager.mark_inventory_dirty()
 			var msg: String = "+%d %s" % [item_qty, item_data.display_name]
 			HitFeedback.spawn_loot_callout(msg, callout_pos, item_data.get_rarity_color())
 			HitFeedback.spawn_hit_spark(global_position, _glow_color)

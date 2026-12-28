@@ -578,7 +578,7 @@ func _on_return_to_village_pressed() -> void:
 	tw.tween_callback(func() -> void:
 		if get_tree() != null:
 			get_tree().paused = false
-			get_tree().change_scene_to_file(VILLAGE_HUB_SCENE_PATH)
+			_change_scene_after_fade(VILLAGE_HUB_SCENE_PATH, fade_rect)
 	)
 
 
@@ -611,8 +611,19 @@ func _on_return_to_main_menu_pressed() -> void:
 	tw.tween_callback(func() -> void:
 		if get_tree() != null:
 			get_tree().paused = false
-			get_tree().change_scene_to_file(MAIN_MENU_SCENE_PATH)
+			_change_scene_after_fade(MAIN_MENU_SCENE_PATH, fade_rect)
 	)
+
+
+func _change_scene_after_fade(path: String, fade_rect: ColorRect) -> void:
+	var tree: SceneTree = get_tree()
+	var result: Error = tree.change_scene_to_file(path)
+	if result != OK:
+		_is_transitioning = false
+		fade_rect.queue_free()
+		tree.paused = false
+		Engine.time_scale = 1.0
+		push_error("Gagal membuka %s: %s" % [path, error_string(result)])
 
 
 func _on_quit_pressed() -> void:

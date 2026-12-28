@@ -389,6 +389,8 @@ func _grant_chest_loot() -> void:
 					Color(1.0, 0.84, 0.20)
 				)
 
+	SaveManager.mark_inventory_dirty()
+
 
 func _resolve_rare_weapon_for_class(cid: StringName) -> ItemData:
 	match cid:

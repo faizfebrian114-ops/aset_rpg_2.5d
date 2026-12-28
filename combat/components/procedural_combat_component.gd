@@ -159,13 +159,17 @@ var _aim_pose_ready: bool = false
 var _is_dead: bool = false
 
 
+@export var auto_bind_rig_on_ready: bool = true
+
+
 func _ready() -> void:
 	if character_body == null and get_parent() is CharacterBody3D:
 		character_body = get_parent() as CharacterBody3D
-	if model_root != null:
-		bind_rig(model_root)
-	elif character_body != null:
-		bind_rig(character_body)
+	if auto_bind_rig_on_ready:
+		if model_root != null:
+			bind_rig(model_root)
+		elif character_body != null:
+			bind_rig(character_body)
 
 	if default_profile != null and auto_equip_profile_weapons:
 		equip_from_profile(default_profile)
@@ -208,13 +212,13 @@ func _cache_bones() -> void:
 	_rest_quats.clear()
 	_current_proc_quats.clear()
 
-	for bone_name in RIG_MEDIUM_UPPER_BONES:
-		var idx := _skeleton.find_bone(bone_name)
+	for bone_name: String in RIG_MEDIUM_UPPER_BONES:
+		var idx: int = _skeleton.find_bone(bone_name)
 		if idx == -1:
 			push_warning("ProceduralCombatComponent: Missing expected Rig_Medium bone '%s'" % bone_name)
 			continue
 		_bone_indices[bone_name] = idx
-		var rest_q := _skeleton.get_bone_rest(idx).basis.get_rotation_quaternion().normalized()
+		var rest_q: Quaternion = _skeleton.get_bone_rest(idx).basis.get_rotation_quaternion().normalized()
 		_rest_quats[bone_name] = rest_q
 		_current_proc_quats[bone_name] = rest_q
 
@@ -225,13 +229,13 @@ func _setup_hand_slots() -> void:
 
 
 func _find_or_create_bone_attachment(node_name: String, bone_name: String) -> BoneAttachment3D:
-	for child in _skeleton.get_children():
+	for child: Node in _skeleton.get_children():
 		if child is BoneAttachment3D and (child as BoneAttachment3D).bone_name == bone_name:
 			return child as BoneAttachment3D
 
-	var attachment := BoneAttachment3D.new()
+	var attachment: BoneAttachment3D = BoneAttachment3D.new()
 	attachment.name = node_name
-	var b_idx := _skeleton.find_bone(bone_name)
+	var b_idx: int = _skeleton.find_bone(bone_name)
 	if b_idx != -1:
 		attachment.bone_name = bone_name
 		attachment.bone_idx = b_idx
@@ -356,8 +360,8 @@ func set_aiming(enabled: bool, profile: AttackProfile = null) -> void:
 		enabled = false
 
 	if enabled and profile != null:
-		var switched_profile := (_aim_profile != profile)
-		var was_aiming := _is_aiming
+		var switched_profile: bool = (_aim_profile != profile)
+		var was_aiming: bool = _is_aiming
 		_is_aiming = true
 		_aim_profile = profile
 
@@ -366,7 +370,7 @@ func set_aiming(enabled: bool, profile: AttackProfile = null) -> void:
 		if not was_aiming or switched_profile:
 			aim_state_changed.emit(true, profile)
 	else:
-		var was_aiming := _is_aiming
+		var was_aiming: bool = _is_aiming
 		_is_aiming = false
 		_aim_profile = null
 		_aim_pose_ready = false
@@ -417,7 +421,7 @@ func execute_attack(
 
 	# If Player is already holding Aim (RMB) in Bow Draw or Magic Charge pose, skip the redundant
 	# phase 0 windup/charge and fire immediately from phase 1 (recoil/cast)!
-	var start_phase_idx := 0
+	var start_phase_idx: int = 0
 	if (
 		_is_aiming
 		and _aim_profile == profile
@@ -455,7 +459,7 @@ func set_parry_window_glint(enabled: bool) -> void:
 		_clear_parry_glint()
 		return
 	_clear_parry_glint()
-	var glint := ShieldParryGlintVFX.new()
+	var glint: ShieldParryGlintVFX = ShieldParryGlintVFX.new()
 	glint.add_to_group("combat_vfx")
 	_off_hand_attachment.add_child(glint)
 	glint.position = Vector3(0.0, 0.04, 0.26)
@@ -604,12 +608,12 @@ func _get_aim_bones_for_profile(profile: AttackProfile) -> Dictionary:
 	match profile.attack_kind:
 		AttackProfile.AttackKind.RANGED:
 			if not profile.phases.is_empty():
-				var p0 := profile.phases[0] as AttackPhase
+				var p0: AttackPhase = profile.phases[0] as AttackPhase
 				if p0 != null:
 					return p0.bone_rotations_deg
 		AttackProfile.AttackKind.MAGIC:
 			if not profile.phases.is_empty():
-				var p0 := profile.phases[0] as AttackPhase
+				var p0: AttackPhase = profile.phases[0] as AttackPhase
 				if p0 != null:
 					return p0.bone_rotations_deg
 		AttackProfile.AttackKind.MELEE:
@@ -621,10 +625,10 @@ func _enter_aim_stance(profile: AttackProfile) -> void:
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 
-	var target_bones := _get_aim_bones_for_profile(profile)
-	var dur := 0.16
-	var trans := Tween.TRANS_CUBIC
-	var ease_t := Tween.EASE_OUT
+	var target_bones: Dictionary = _get_aim_bones_for_profile(profile)
+	var dur: float = 0.16
+	var trans: Tween.TransitionType = Tween.TRANS_CUBIC
+	var ease_t: Tween.EaseType = Tween.EASE_OUT
 
 	match profile.attack_kind:
 		AttackProfile.AttackKind.RANGED:
@@ -673,7 +677,7 @@ func _advance_to_next_phase() -> void:
 
 	_active_phase_index += 1
 	if _active_phase_index >= _active_profile.phases.size():
-		var finished_profile := _active_profile
+		var finished_profile: AttackProfile = _active_profile
 		_active_profile = null
 		_active_phase_index = -1
 		if _is_aiming and _aim_profile != null and not _is_dead:
@@ -697,9 +701,9 @@ func _prepare_bone_tween_targets(bone_rotations_deg: Dictionary, target_weight: 
 	_phase_start_quats.clear()
 	_phase_target_quats.clear()
 
-	for bone_name in _bone_indices.keys():
+	for bone_name: String in _bone_indices.keys():
 		var b_idx: int = _bone_indices[bone_name]
-		var live_anim_q := _skeleton.get_bone_pose_rotation(b_idx).normalized()
+		var live_anim_q: Quaternion = _skeleton.get_bone_pose_rotation(b_idx).normalized()
 		var start_q: Quaternion
 		if _current_blend_weight <= 0.01:
 			start_q = live_anim_q
@@ -709,7 +713,7 @@ func _prepare_bone_tween_targets(bone_rotations_deg: Dictionary, target_weight: 
 
 		if bone_rotations_deg.has(bone_name):
 			var deg_vec: Vector3 = bone_rotations_deg[bone_name]
-			var rad_vec := Vector3(deg_to_rad(deg_vec.x), deg_to_rad(deg_vec.y), deg_to_rad(deg_vec.z))
+			var rad_vec: Vector3 = Vector3(deg_to_rad(deg_vec.x), deg_to_rad(deg_vec.y), deg_to_rad(deg_vec.z))
 			var rest_q: Quaternion = _rest_quats[bone_name]
 			_phase_target_quats[bone_name] = (rest_q * Quaternion.from_euler(rad_vec)).normalized()
 		elif target_weight <= 0.001:
@@ -725,7 +729,7 @@ func _begin_phase(phase: AttackPhase) -> void:
 
 	# If this is a recovery phase (blend_weight == 0) AND Player is still holding Aim with the same weapon,
 	# blend directly into the weapon's aim stance instead of dipping to idle!
-	var is_recovery_to_aim := (
+	var is_recovery_to_aim: bool = (
 		phase.blend_weight <= 0.001
 		and _is_aiming
 		and _aim_profile == _active_profile
@@ -749,8 +753,8 @@ func _begin_phase(phase: AttackPhase) -> void:
 		AudioManager.play_sfx(&"slash")
 	if phase.trigger_melee_hit:
 		# Trigger hit slightly into the 0.08s swing so the blade is mid-arc
-		var hit_delay := minf(phase.duration * 0.35, 0.03)
-		var profile_ref := _active_profile
+		var hit_delay: float = minf(phase.duration * 0.35, 0.03)
+		var profile_ref: AttackProfile = _active_profile
 		get_tree().create_timer(hit_delay).timeout.connect(func() -> void:
 			if is_inside_tree() and not _is_dead and _active_profile == profile_ref:
 				_perform_melee_hit_check(profile_ref)
@@ -769,7 +773,7 @@ func _begin_phase(phase: AttackPhase) -> void:
 
 func _on_tween_step(eased_t: float) -> void:
 	_current_blend_weight = clampf(lerpf(_start_blend_weight, _target_blend_weight, eased_t), 0.0, 1.0)
-	for bone_name in _bone_indices.keys():
+	for bone_name: String in _bone_indices.keys():
 		var q_from: Quaternion = _phase_start_quats[bone_name]
 		var q_to: Quaternion = _phase_target_quats[bone_name]
 		_current_proc_quats[bone_name] = _slerp_allow_overshoot(q_from, q_to, eased_t)
@@ -777,15 +781,15 @@ func _on_tween_step(eased_t: float) -> void:
 
 ## Supports sharp TRANS_BACK easing curves where eased_t slightly overshoots 1.0 or dips < 0.0.
 func _slerp_allow_overshoot(q_a: Quaternion, q_b: Quaternion, t: float) -> Quaternion:
-	var a := q_a.normalized()
-	var b := q_b.normalized()
+	var a: Quaternion = q_a.normalized()
+	var b: Quaternion = q_b.normalized()
 	if a.dot(b) < 0.0:
 		b = -b
 	if t >= 0.0 and t <= 1.0:
 		return a.slerp(b, t).normalized()
-	var delta_q := a.inverse() * b
-	var axis := delta_q.get_axis()
-	var angle := delta_q.get_angle()
+	var delta_q: Quaternion = a.inverse() * b
+	var axis: Vector3 = delta_q.get_axis()
+	var angle: float = delta_q.get_angle()
 	if axis.length_squared() < 0.0001 or absf(angle) < 0.0001:
 		return b
 	if angle > PI:
@@ -795,7 +799,7 @@ func _slerp_allow_overshoot(q_a: Quaternion, q_b: Quaternion, t: float) -> Quate
 
 func _process(delta: float) -> void:
 	# Tick cooldowns
-	for key in _cooldown_timers.keys():
+	for key: StringName in _cooldown_timers.keys():
 		var left: float = _cooldown_timers[key]
 		if left > 0.0:
 			_cooldown_timers[key] = maxf(0.0, left - delta)
@@ -809,10 +813,10 @@ func _process(delta: float) -> void:
 
 	# Step 2: Layer procedural upper-body bone pose overrides right on top of Skeleton3D
 	if _current_blend_weight > 0.001 and not _is_dead:
-		var w := clampf(_current_blend_weight, 0.0, 1.0)
-		for bone_name in _bone_indices.keys():
+		var w: float = clampf(_current_blend_weight, 0.0, 1.0)
+		for bone_name: String in _bone_indices.keys():
 			var b_idx: int = _bone_indices[bone_name]
-			var base_q := _skeleton.get_bone_pose_rotation(b_idx).normalized()
+			var base_q: Quaternion = _skeleton.get_bone_pose_rotation(b_idx).normalized()
 			var proc_q: Quaternion = _current_proc_quats.get(bone_name, base_q)
 			_skeleton.set_bone_pose_rotation(b_idx, base_q.slerp(proc_q, w))
 
@@ -821,7 +825,7 @@ func get_forward_direction() -> Vector3:
 	if _aim_direction_override.length_squared() > 0.001:
 		return _aim_direction_override
 	var ref_node: Node3D = character_body if character_body != null else self
-	var fwd := -ref_node.global_transform.basis.z
+	var fwd: Vector3 = -ref_node.global_transform.basis.z
 	fwd.y = 0.0
 	if fwd.length_squared() < 0.001:
 		return Vector3.FORWARD
@@ -844,17 +848,17 @@ func _apply_character_lunge(profile: AttackProfile) -> void:
 func _spawn_slash_arc_vfx(profile: AttackProfile) -> void:
 	if profile.slash_vfx_scene == null:
 		return
-	var scene_root := get_tree().current_scene
+	var scene_root: Node = get_tree().current_scene
 	if scene_root == null:
 		return
 
-	var vfx := profile.slash_vfx_scene.instantiate() as Node3D
+	var vfx: Node3D = profile.slash_vfx_scene.instantiate() as Node3D
 	vfx.add_to_group("combat_vfx")
 	scene_root.add_child(vfx)
 
-	var fwd := get_forward_direction()
-	var basis_look := Basis.looking_at(fwd, Vector3.UP)
-	var origin := _get_actor_origin() + basis_look * Vector3(profile.slash_offset.x, profile.slash_offset.y, -profile.slash_offset.z)
+	var fwd: Vector3 = get_forward_direction()
+	var basis_look: Basis = Basis.looking_at(fwd, Vector3.UP)
+	var origin: Vector3 = _get_actor_origin() + basis_look * Vector3(profile.slash_offset.x, profile.slash_offset.y, -profile.slash_offset.z)
 	vfx.global_transform = Transform3D(basis_look, origin)
 	vfx.rotate_object_local(Vector3.RIGHT, deg_to_rad(profile.slash_tilt_deg.x))
 	vfx.rotate_object_local(Vector3.UP, deg_to_rad(profile.slash_tilt_deg.y))
@@ -869,7 +873,7 @@ func _spawn_charge_vfx(profile: AttackProfile) -> void:
 	_clear_active_charge_vfx()
 	if profile.charge_vfx_scene == null:
 		return
-	var slot := get_slot_attachment(profile.charge_slot_bone)
+	var slot: BoneAttachment3D = get_slot_attachment(profile.charge_slot_bone)
 	if slot == null:
 		return
 
@@ -898,26 +902,26 @@ func _clear_active_charge_vfx() -> void:
 func _spawn_projectile(profile: AttackProfile) -> void:
 	if profile.projectile_scene == null:
 		return
-	var scene_root := get_tree().current_scene
+	var scene_root: Node = get_tree().current_scene
 	if scene_root == null:
 		return
 
-	var slot := get_slot_attachment(profile.projectile_spawn_bone)
-	var fwd := get_forward_direction()
-	var spawn_pos := _get_actor_origin() + Vector3(0.0, 1.15, 0.0) + fwd * 0.65
+	var slot: BoneAttachment3D = get_slot_attachment(profile.projectile_spawn_bone)
+	var fwd: Vector3 = get_forward_direction()
+	var spawn_pos: Vector3 = _get_actor_origin() + Vector3(0.0, 1.15, 0.0) + fwd * 0.65
 	if slot != null:
 		spawn_pos = slot.global_position + fwd * profile.projectile_spawn_offset.z + Vector3(0.0, profile.projectile_spawn_offset.y, 0.0)
 		# Keep projectile on consistent 2.5D combat chest plane so hits feel reliable
 		spawn_pos.y = clampf(spawn_pos.y, _get_actor_origin().y + 0.85, _get_actor_origin().y + 1.45)
 
 	# Aim directly from projectile spawn toward the exact 3D cursor aim point when aiming
-	var launch_dir := fwd
+	var launch_dir: Vector3 = fwd
 	if _has_aim_target_world:
-		var to_reticle := Vector3(_aim_target_world.x - spawn_pos.x, 0.0, _aim_target_world.z - spawn_pos.z)
+		var to_reticle: Vector3 = Vector3(_aim_target_world.x - spawn_pos.x, 0.0, _aim_target_world.z - spawn_pos.z)
 		if to_reticle.length_squared() > 1.0:
 			launch_dir = to_reticle.normalized()
 
-	var proj := profile.projectile_scene.instantiate() as Node3D
+	var proj: Node3D = profile.projectile_scene.instantiate() as Node3D
 	scene_root.add_child(proj)
 	proj.global_position = spawn_pos
 
@@ -945,12 +949,12 @@ func _spawn_projectile(profile: AttackProfile) -> void:
 
 
 func _perform_melee_hit_check(profile: AttackProfile) -> void:
-	var origin := _get_actor_origin()
-	var fwd := get_forward_direction()
-	var cos_limit := cos(deg_to_rad(profile.melee_half_angle_deg))
-	var candidates := get_tree().get_nodes_in_group("damageable")
+	var origin: Vector3 = _get_actor_origin()
+	var fwd: Vector3 = get_forward_direction()
+	var cos_limit: float = cos(deg_to_rad(profile.melee_half_angle_deg))
+	var candidates: Array[Node] = get_tree().get_nodes_in_group("damageable")
 
-	for node in candidates:
+	for node: Node in candidates:
 		if not (node is Node3D) or node == character_body or node == self:
 			continue
 		if not is_instance_valid(node):
@@ -960,16 +964,16 @@ func _perform_melee_hit_check(profile: AttackProfile) -> void:
 		if node.has_method("is_dead") and bool(node.call("is_dead")):
 			continue
 
-		var target_3d := node as Node3D
-		var to_target := target_3d.global_position - origin
+		var target_3d: Node3D = node as Node3D
+		var to_target: Vector3 = target_3d.global_position - origin
 		to_target.y = 0.0
-		var dist := to_target.length()
+		var dist: float = to_target.length()
 		if dist > profile.melee_range:
 			continue
 
 		# Allow point-blank overlap hits (dist < 0.55) or targets inside the slash arc cone
 		if dist >= 0.55:
-			var dir_to := to_target / dist
+			var dir_to: Vector3 = to_target / dist
 			if fwd.dot(dir_to) < cos_limit:
 				continue
 
@@ -1019,9 +1023,9 @@ func _perform_melee_hit_check(profile: AttackProfile) -> void:
 		if target_3d.has_method("take_damage"):
 			target_3d.call("take_damage", final_damage, kb_vec * (1.2 if is_crit else 1.0), character_body)
 
-		var hitstop_dur := maxf(profile.hitstop_duration, 0.065) if is_crit else profile.hitstop_duration
-		var shake_amt := profile.camera_shake_intensity * (1.25 if is_crit else 1.0)
-		var spark_col := Color(1.0, 0.85, 0.25, 1.0) if is_crit else profile.hit_spark_color
+		var hitstop_dur: float = maxf(profile.hitstop_duration, 0.065) if is_crit else profile.hitstop_duration
+		var shake_amt: float = profile.camera_shake_intensity * (1.25 if is_crit else 1.0)
+		var spark_col: Color = Color(1.0, 0.85, 0.25, 1.0) if is_crit else profile.hit_spark_color
 
 		HitFeedback.trigger_hit(
 			target_3d,
@@ -1059,7 +1063,7 @@ class ShieldParryGlintVFX extends Node3D:
 		if not is_inside_tree():
 			queue_free()
 			return
-		var tw := create_tween()
+		var tw: Tween = create_tween()
 		tw.set_parallel(true)
 		if _star_root:
 			tw.tween_property(_star_root, "scale", Vector3.ZERO, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1083,16 +1087,16 @@ class ShieldParryGlintVFX extends Node3D:
 		_flare_mat.no_depth_test = true
 		_flare_mat.albedo_color = Color(1.0, 0.95, 0.62, 0.94)
 
-		var beam_sizes := [
+		var beam_sizes: Array[Array] = [
 			[Vector3(0.62, 0.048, 0.048), 0.0],
 			[Vector3(0.048, 0.62, 0.048), 0.0],
 			[Vector3(0.36, 0.032, 0.032), 45.0],
 			[Vector3(0.032, 0.36, 0.032), 45.0],
 		]
-		for spec in beam_sizes:
-			var mi := MeshInstance3D.new()
+		for spec: Array in beam_sizes:
+			var mi: MeshInstance3D = MeshInstance3D.new()
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var bm := BoxMesh.new()
+			var bm: BoxMesh = BoxMesh.new()
 			bm.size = spec[0]
 			bm.material = _flare_mat
 			mi.mesh = bm
@@ -1101,7 +1105,7 @@ class ShieldParryGlintVFX extends Node3D:
 
 		_ring_mesh = MeshInstance3D.new()
 		_ring_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var torus := TorusMesh.new()
+		var torus: TorusMesh = TorusMesh.new()
 		torus.inner_radius = 0.20
 		torus.outer_radius = 0.245
 		torus.rings = 24
@@ -1127,8 +1131,8 @@ class ShieldParryGlintVFX extends Node3D:
 		if _fading:
 			return
 		_elapsed += delta
-		var norm := clampf(_elapsed / 0.22, 0.0, 1.0)
-		var pop := sin(norm * PI)
+		var norm: float = clampf(_elapsed / 0.22, 0.0, 1.0)
+		var pop: float = sin(norm * PI)
 		if _star_root:
 			_star_root.rotate_z(delta * 8.5)
 			_star_root.scale = Vector3.ONE * (0.55 + 0.72 * pop)

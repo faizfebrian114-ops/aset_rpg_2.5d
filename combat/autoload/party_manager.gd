@@ -17,6 +17,7 @@ enum CommandMode {
 	FOLLOW = 1,
 }
 
+const MAX_TOWER_FLOOR: int = 5
 const MAX_COMPANIONS: int = 2
 
 const CLASS_KNIGHT: ClassProfile = preload("res://combat/classes/class_knight.tres")
@@ -205,7 +206,7 @@ func get_command_mode_name() -> String:
 
 
 func record_tower_floor_clear(floor_number: int) -> bool:
-	if floor_number <= 0:
+	if floor_number <= 0 or floor_number > MAX_TOWER_FLOOR:
 		return false
 	var is_new_record: bool = floor_number > highest_tower_floor
 	if is_new_record:
@@ -236,7 +237,7 @@ func serialize_state() -> Dictionary:
 		"unlocked_companions": unlocked_list,
 		"recruited_companions": recruited_list,
 		"command_mode": int(command_mode),
-		"highest_tower_floor": maxi(0, highest_tower_floor),
+		"highest_tower_floor": clampi(highest_tower_floor, 0, MAX_TOWER_FLOOR),
 	}
 
 
@@ -286,7 +287,7 @@ func apply_saved_state(
 		if saved_command_mode == int(CommandMode.FOLLOW)
 		else CommandMode.ATTACK
 	)
-	highest_tower_floor = maxi(0, saved_highest_floor)
+	highest_tower_floor = clampi(saved_highest_floor, 0, MAX_TOWER_FLOOR)
 
 	player_class_changed.emit(player_class)
 	unlocked_companions_changed.emit(unlocked_companions)
