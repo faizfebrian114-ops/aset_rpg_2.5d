@@ -10,6 +10,13 @@ const PILLARS: Array[Vector2i] = [Vector2i(3, 3), Vector2i(6, 3), Vector2i(3, 6)
 const FLOOR: PackedScene = preload("res://KayKit_Dungeon_Pack_1.1_FREE/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/floor_tile_small.gltf")
 const PILLAR: PackedScene = preload("res://KayKit_Dungeon_Pack_1.1_FREE/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/pillar_decorated.gltf")
 
+const TRAPS: Array[Vector2i] = [Vector2i(2, 5), Vector2i(5, 4), Vector2i(7, 5)]
+var spikes_up: bool
+var smoke: Dictionary[Vector2i, int] = {}
+var _plates: Array[MeshInstance3D] = []
+var _tips: Array[MeshInstance3D] = []
+var _clouds: Dictionary[Vector2i, MeshInstance3D] = {}
+var _warning: StandardMaterial3D = _tint(Color("ff7325da"))
 var cells: Array[Vector2i] = []
 var occupants: Dictionary[Vector2i, Node3D] = {}
 var _paths: AStarGrid2D = AStarGrid2D.new()
@@ -58,6 +65,7 @@ func _ready() -> void:
 			overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			overlay.hide()
 			_tiles[cell] = overlay
+	_build_traps()
 
 
 func _tint(color: Color) -> StandardMaterial3D:
@@ -103,14 +111,20 @@ func place(cell: Vector2i, unit: Node3D) -> void:
 
 
 # Paths exclude the start so their length is exactly the MP cost.
-func route(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
+func route(start: Vector2i, goal: Vector2i, safe: bool = false) -> Array[Vector2i]:
 	if not free_cell(goal) or goal == start:
 		return []
 	# AStarGrid2D rejects solid origins. Only the moving unit can leave its cell.
+	if safe and spikes_up:
+		for trap: Vector2i in TRAPS:
+			_paths.set_point_solid(trap)
 	var occupied: bool = occupants.has(start)
 	_paths.set_point_solid(start, false)
 	var path: Array[Vector2i] = _paths.get_id_path(start, goal)
 	_paths.set_point_solid(start, occupied)
+	if safe and spikes_up:
+		for trap: Vector2i in TRAPS:
+			_paths.set_point_solid(trap, occupants.has(trap))
 	if not path.is_empty():
 		path.pop_front()
 	return path
@@ -141,4 +155,73 @@ func highlight(options: Array[Vector2i], attacking: bool, selected: Vector2i, ho
 func trace(path: Array[Vector2i], attacking: bool, hover: Vector2i) -> void:
 	for cell: Vector2i in path:
 		if cell != hover and contains(cell):
+			_tiles[cell].show()
 			_tiles[cell].material_override = _aim if attacking else _trail
+
+
+func _mesh(cell: Vector2i, shape: PrimitiveMesh, color: Color) -> MeshInstance3D:
+	var part: MeshInstance3D = MeshInstance3D.new()
+	add_child(part)
+	part.position = grid_to_world(cell)
+	part.mesh = shape
+	part.material_override = _tint(color)
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return part
+
+
+func _build_traps() -> void:
+	for cell: Vector2i in TRAPS:
+		var plate: PlaneMesh = PlaneMesh.new()
+		plate.size = Vector2.ONE * 1.45
+		var base: MeshInstance3D = _mesh(cell, plate, Color.ORANGE)
+		base.position.y = 0.035
+		_plates.append(base)
+		var spike: CylinderMesh = CylinderMesh.new()
+		spike.top_radius = 0
+		spike.bottom_radius = 0.18
+		spike.height = 0.8
+		for x: int in range(-1, 2):
+			for z: int in range(-1, 2):
+				var tip: MeshInstance3D = _mesh(cell, spike, Color("fff0c0"))
+				tip.position += Vector3(x * 0.46, 0, z * 0.46)
+				_tips.append(tip)
+	set_round(1)
+
+
+func set_round(round_id: int) -> void:
+	spikes_up = round_id % 2 == 0
+	for plate: MeshInstance3D in _plates:
+		plate.material_override = _tint(Color("ef2222cc") if spikes_up else Color("ff931acf"))
+		plate.material_override.render_priority = 1
+	for tip: MeshInstance3D in _tips:
+		tip.scale.y = 1.0 if spikes_up else 0.17
+		tip.material_override.render_priority = 2
+		tip.position.y = 0.04 + tip.scale.y * 0.4
+	for cell: Vector2i in smoke.keys():
+		if smoke[cell] <= round_id:
+			_clouds[cell].queue_free()
+			_clouds.erase(cell)
+			smoke.erase(cell)
+
+
+func add_smoke(cell: Vector2i, expiry: int) -> void:
+	smoke[cell] = expiry
+	if not _clouds.has(cell):
+		var cloud: SphereMesh = SphereMesh.new()
+		cloud.radius = 1.15
+		cloud.height = 1.5
+		_clouds[cell] = _mesh(cell, cloud, Color("b4b0de85"))
+		_clouds[cell].position.y = 0.6
+
+
+func smoky_line(a: Vector2i, b: Vector2i) -> bool:
+	for cell: Vector2i in smoke:
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(Vector2(cell), Vector2(a), Vector2(b))
+		if nearest.distance_to(Vector2(cell)) <= 0.5:
+			return true
+	return false
+
+
+func warn(cell: Vector2i) -> void:
+	_tiles[cell].show()
+	_tiles[cell].material_override = _warning

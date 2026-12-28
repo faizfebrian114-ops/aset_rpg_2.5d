@@ -2,7 +2,7 @@ class_name TacticalUnit
 extends Node3D
 
 enum Team { PARTY, SKELETON }
-enum Role { KNIGHT, RANGER, WARRIOR, ROGUE }
+enum Role { KNIGHT, RANGER, WARRIOR, MARKSMAN, BARBARIAN, MAGE, ROGUE, SKEL_MAGE }
 
 const HEROES: String = "res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/"
 const BONES: String = "res://KayKit_Skeletons_1.1_FREE/KayKit_Skeletons_1.1_FREE/"
@@ -10,7 +10,11 @@ const MODELS: Array[PackedScene] = [
 	preload(HEROES + "Characters/gltf/Knight.glb"),
 	preload(HEROES + "Characters/gltf/Ranger.glb"),
 	preload(BONES + "characters/gltf/Skeleton_Warrior.glb"),
-	preload(BONES + "characters/gltf/Skeleton_Rogue.glb")
+	preload(BONES + "characters/gltf/Skeleton_Rogue.glb"),
+	preload(HEROES + "Characters/gltf/Barbarian.glb"),
+	preload(HEROES + "Characters/gltf/Mage.glb"),
+	preload(HEROES + "Characters/gltf/Rogue_Hooded.glb"),
+	preload(BONES + "characters/gltf/Skeleton_Mage.glb")
 ]
 const BLADE: PackedScene = preload(HEROES + "Assets/gltf/sword_1handed.gltf")
 const BADGE: PackedScene = preload(HEROES + "Assets/gltf/shield_badge.gltf")
@@ -19,6 +23,13 @@ const SWORD: PackedScene = preload(BONES + "assets/gltf/Skeleton_Blade.gltf")
 const SHIELD: PackedScene = preload(BONES + "assets/gltf/Skeleton_Shield_Small_A.gltf")
 const CROSSBOW: PackedScene = preload(BONES + "assets/gltf/Skeleton_Crossbow.gltf")
 
+const AXE: PackedScene = preload(HEROES + "Assets/gltf/axe_2handed.gltf")
+const STAFF: PackedScene = preload(HEROES + "Assets/gltf/staff.gltf")
+const DAGGER: PackedScene = preload(HEROES + "Assets/gltf/dagger.gltf")
+const BONE_STAFF: PackedScene = preload(BONES + "assets/gltf/Skeleton_Staff.gltf")
+
+var skills: Array[TacticalSkill] = []
+var effects: Dictionary[int, TacticalStatus] = {}
 var unit_name: String
 var role: Role
 var team: Team
@@ -43,7 +54,7 @@ func setup(kind: Role, title: String, at: Vector2i, hp: int, mp: int, speed: int
 	role = kind
 	unit_name = title
 	name = title
-	team = Team.PARTY if role in [Role.KNIGHT, Role.RANGER] else Team.SKELETON
+	team = Team.PARTY if role in [Role.KNIGHT, Role.RANGER, Role.BARBARIAN, Role.MAGE, Role.ROGUE] else Team.SKELETON
 	cell = at
 	max_hp = hp
 	current_hp = hp
@@ -58,17 +69,56 @@ func setup(kind: Role, title: String, at: Vector2i, hp: int, mp: int, speed: int
 	_play(&"Idle_A")
 	match role:
 		Role.KNIGHT:
+			_learn(TacticalSkill.Kind.BASH, TacticalSkill.Kind.GUARD)
 			_equip(BLADE, &"handslot.r")
 			_equip(BADGE, &"handslot.l", Vector3.ZERO, Vector3(0, 0, 0.18))
 		Role.RANGER:
+			_learn(TacticalSkill.Kind.PIERCE, TacticalSkill.Kind.MARK)
 			_equip(BOW, &"handslot.l", Vector3(-12, -14, 180), Vector3(0.02, 0, 0))
 		Role.WARRIOR:
 			_equip(SWORD, &"handslot.r")
 			_equip(SHIELD, &"handslot.l")
+		Role.BARBARIAN:
+			_learn(TacticalSkill.Kind.CLEAVE, TacticalSkill.Kind.CRY)
+			_equip(AXE, &"handslot.r")
+		Role.MAGE:
+			_learn(TacticalSkill.Kind.FIREBALL, TacticalSkill.Kind.NOVA)
+			_equip(STAFF, &"handslot.r")
 		Role.ROGUE:
+			_learn(TacticalSkill.Kind.STEP, TacticalSkill.Kind.SMOKE)
+			_equip(DAGGER, &"handslot.r")
+			_equip(DAGGER, &"handslot.l")
+		Role.SKEL_MAGE:
+			_equip(BONE_STAFF, &"handslot.r")
+		Role.MARKSMAN:
 			_equip(CROSSBOW, &"handslot.l", Vector3(0, -102, -90), Vector3(0.06, 0.02, 0.04))
 	_build_marker()
 	face(Vector2i.UP if team == Team.PARTY else Vector2i.DOWN)
+
+
+func _learn(first: TacticalSkill.Kind, second: TacticalSkill.Kind) -> void:
+	skills = [TacticalSkill.make(first), TacticalSkill.make(second)]
+
+
+func apply(effect: TacticalStatus.Kind, source: TacticalUnit, expiry: int = 0) -> void:
+	effects[effect] = TacticalStatus.new(effect, source, expiry)
+
+
+func expire(round_id: int) -> void:
+	for effect: TacticalStatus in effects.values():
+		if effect.expires_round > 0 and effect.expires_round <= round_id:
+			effects.erase(effect.kind)
+
+
+func start_turn() -> void:
+	effects.erase(TacticalStatus.Kind.GUARDED)
+	current_ap = max_ap
+	current_mp = 0 if effects.has(TacticalStatus.Kind.FROZEN) else move_range
+
+
+func finish_turn() -> void:
+	effects.erase(TacticalStatus.Kind.FROZEN)
+	effects.erase(TacticalStatus.Kind.TAUNTED)
 
 
 func _equip(asset: PackedScene, bone: StringName, angles: Vector3 = Vector3.ZERO, offset: Vector3 = Vector3.ZERO) -> void:
@@ -92,18 +142,27 @@ func _build_marker() -> void:
 	var ring: TorusMesh = TorusMesh.new()
 	ring.inner_radius = 0.68
 	ring.outer_radius = 0.76
-	var pointer: PrismMesh = PrismMesh.new()
-	pointer.size = Vector3(0.38, 0.25, 0.05)
-	for mesh: PrimitiveMesh in [ring, pointer]:
+	var rim: MeshInstance3D = MeshInstance3D.new()
+	_marker.add_child(rim)
+	rim.mesh = ring
+	rim.position.y = 0.07
+	rim.material_override = material
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Keep the chevron visible even when the model faces away from the camera.
+	var arrow: StandardMaterial3D = material.duplicate() as StandardMaterial3D
+	arrow.no_depth_test = true
+	arrow.render_priority = 3
+	arrow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var arm: BoxMesh = BoxMesh.new()
+	arm.size = Vector3(0.49, 0.06, 0.16)
+	for side: int in [-1, 1]:
 		var part: MeshInstance3D = MeshInstance3D.new()
-		part.mesh = mesh
-		part.material_override = material
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_marker.add_child(part)
-		part.position.y = 0.07
-		if mesh == pointer:
-			part.rotation.x = -PI / 2.0
-			part.position.z = -0.85
+		part.mesh = arm
+		part.material_override = arrow
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.position = Vector3(0.17 * side, 0.08, -0.90)
+		part.rotation.y = -side * 0.65
 	_bar = Sprite3D.new()
 	add_child(_bar)
 	_bar.position.y = 2.5
@@ -133,8 +192,10 @@ func _play(clip: StringName) -> void:
 
 
 func face(delta_cell: Vector2i) -> void:
-	facing = delta_cell.sign()
-	rotation.y = atan2(-float(delta_cell.x), -float(delta_cell.y))
+	if delta_cell == Vector2i.ZERO:
+		return
+	facing = Vector2i(signi(delta_cell.x), 0) if absi(delta_cell.x) > absi(delta_cell.y) else Vector2i(0, signi(delta_cell.y))
+	rotation.y = atan2(-float(facing.x), -float(facing.y))
 
 
 func travel(path: Array[Vector2i], grid: TacticalGrid, pushed: bool = false) -> void:
