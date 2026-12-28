@@ -24,12 +24,12 @@ const SHIFT_TAP_THRESHOLD_SEC: float = 0.22
 const IFRAME_MESH_TRANSPARENCY: float = 0.38
 const DODGE_CLIP_CANDIDATES: Array[StringName] = [&"Dodge_Forward", &"Roll_Forward", &"Dodge_A"]
 
-const FALLBACK_KNIGHT_MODEL := preload("res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Characters/gltf/Knight.glb")
-const FALLBACK_MELEE_PROFILE := preload("res://combat/profiles/melee_slash.tres")
+const FALLBACK_KNIGHT_MODEL: PackedScene = preload("res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Characters/gltf/Knight.glb")
+const FALLBACK_MELEE_PROFILE: AttackProfile = preload("res://combat/profiles/melee_slash.tres")
 
-const SHIELD_ROUND := preload("res://combat/shields/shield_round.tres")
-const SHIELD_BADGE := preload("res://combat/shields/shield_badge.tres")
-const SHIELD_SPIKES := preload("res://combat/shields/shield_spikes.tres")
+const SHIELD_ROUND: ShieldProfile = preload("res://combat/shields/shield_round.tres")
+const SHIELD_BADGE: ShieldProfile = preload("res://combat/shields/shield_badge.tres")
+const SHIELD_SPIKES: ShieldProfile = preload("res://combat/shields/shield_spikes.tres")
 
 @export var walk_speed: float = 4.6
 @export var sprint_speed: float = 7.2
@@ -104,8 +104,8 @@ func _ready() -> void:
 	_active_shield_index = 1
 
 	# Build collision capsule
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
+	var col: CollisionShape3D = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
 	cap.radius = 0.38
 	cap.height = 1.45
 	col.shape = cap
@@ -122,6 +122,7 @@ func _ready() -> void:
 	_combat.character_body = self
 	_combat.faction = &"player"
 	_combat.auto_equip_profile_weapons = false
+	_combat.auto_bind_rig_on_ready = false
 	add_child(_combat)
 
 	_combat.attack_started.connect(_on_attack_started)
@@ -273,7 +274,7 @@ func apply_class_profile(cls: ClassProfile, show_callout: bool = false) -> void:
 		_model_instance.queue_free()
 		_model_instance = null
 
-	var model_packed := cls.get_model_scene()
+	var model_packed: PackedScene = cls.get_model_scene()
 	if model_packed == null:
 		model_packed = FALLBACK_KNIGHT_MODEL
 	_model_instance = model_packed.instantiate() as Node3D
@@ -357,7 +358,7 @@ func _sync_default_shield_index(target_shield: ShieldProfile) -> void:
 	if target_shield == null:
 		_active_shield_index = 1
 		return
-	for i in range(_shield_profiles.size()):
+	for i: int in range(_shield_profiles.size()):
 		if _shield_profiles[i] == target_shield or _shield_profiles[i].shield_name == target_shield.shield_name:
 			_active_shield_index = i
 			return
@@ -378,10 +379,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _toggle_party_command() -> void:
-	var new_mode := PartyManager.toggle_command_mode()
-	var mode_str := PartyManager.get_command_mode_name()
+	var new_mode: PartyManager.CommandMode = PartyManager.toggle_command_mode()
+	var mode_str: String = PartyManager.get_command_mode_name()
 	AudioManager.play_sfx(&"ui_click", -2.0)
-	var ft_type := (
+	var ft_type: HitFeedback.FloatingTextType = (
 		HitFeedback.FloatingTextType.PARTY_ORDER_ATTACK
 		if new_mode == PartyManager.CommandMode.ATTACK
 		else HitFeedback.FloatingTextType.PARTY_ORDER_FOLLOW
@@ -415,7 +416,7 @@ func _select_shield(index: int, show_callout: bool = false) -> void:
 	if not can_use_parry_and_shield() or _shield_profiles.is_empty():
 		return
 	_active_shield_index = clampi(index, 0, _shield_profiles.size() - 1)
-	var shield := get_active_shield()
+	var shield: ShieldProfile = get_active_shield()
 	_apply_active_shield_mesh()
 	active_shield_changed.emit(shield)
 	if show_callout and shield != null:
@@ -736,14 +737,14 @@ func _cancel_dodge_state() -> void:
 
 
 func _update_aim_state(want_aim: bool, delta: float) -> void:
-	var active_profile := get_active_profile()
-	var has_parry := can_use_parry_and_shield()
+	var active_profile: AttackProfile = get_active_profile()
+	var has_parry: bool = can_use_parry_and_shield()
 
 	if want_aim:
-		var ray_res := _raycast_cursor_to_player_plane()
+		var ray_res: Dictionary = _raycast_cursor_to_player_plane()
 		if bool(ray_res["hit"]):
 			_last_aim_point = ray_res["point"] as Vector3
-			var dir := _last_aim_point - global_position
+			var dir: Vector3 = _last_aim_point - global_position
 			dir.y = 0.0
 			if dir.length_squared() > 0.002:
 				_last_aim_dir = dir.normalized()
@@ -763,9 +764,9 @@ func _update_aim_state(want_aim: bool, delta: float) -> void:
 				if _has_valid_aim_point:
 					rotation.y = atan2(-_last_aim_dir.x, -_last_aim_dir.z)
 
-				var shield := get_active_shield()
-				var p_win := shield.parry_window if shield != null else 0.22
-				var s_name := shield.shield_name if shield != null else "Shield"
+				var shield: ShieldProfile = get_active_shield()
+				var p_win: float = shield.parry_window if shield != null else 0.22
+				var s_name: String = shield.shield_name if shield != null else "Shield"
 				if _parry_cooldown_timer <= 0.0 and not _combat.is_attacking():
 					_parry_window_timer = p_win
 					_combat.set_parry_window_glint(true)
@@ -809,13 +810,13 @@ func _update_aim_state(want_aim: bool, delta: float) -> void:
 
 
 func _stop_aiming() -> void:
-	var was_melee_guard := _is_melee_guarding
+	var was_melee_guard: bool = _is_melee_guarding
 	_is_aiming_held = false
 	_is_melee_guarding = false
 	_has_valid_aim_point = false
 	_parry_window_timer = 0.0
 	if was_melee_guard:
-		var shield := get_active_shield()
+		var shield: ShieldProfile = get_active_shield()
 		_parry_cooldown_timer = shield.parry_cooldown if shield != null else 0.35
 	_combat.set_parry_window_glint(false)
 	_combat.set_aiming(false)
@@ -830,18 +831,18 @@ func _stop_aiming() -> void:
 func _trigger_active_attack() -> void:
 	if _is_dodging:
 		return
-	var profile := get_active_profile()
+	var profile: AttackProfile = get_active_profile()
 	if not _combat.can_execute(profile):
 		return
 
-	var attack_dir := -global_transform.basis.z
+	var attack_dir: Vector3 = -global_transform.basis.z
 	attack_dir.y = 0.0
 	if attack_dir.length_squared() < 0.001:
 		attack_dir = Vector3.FORWARD
 	else:
 		attack_dir = attack_dir.normalized()
 
-	var target_world := Vector3.INF
+	var target_world: Vector3 = Vector3.INF
 	if _is_aiming_held and _has_valid_aim_point:
 		attack_dir = _last_aim_dir
 		target_world = _last_aim_point
@@ -927,16 +928,16 @@ func _trigger_special_ability() -> void:
 
 
 func _raycast_cursor_to_player_plane() -> Dictionary:
-	var cam := get_viewport().get_camera_3d()
+	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		return {"hit": false, "point": Vector3.ZERO}
 	if cam is Camera25D:
 		return (cam as Camera25D).get_cursor_aim_point(global_position.y)
 
-	var mouse_pos := get_viewport().get_mouse_position()
-	var ray_origin := cam.project_ray_origin(mouse_pos)
-	var ray_dir := cam.project_ray_normal(mouse_pos)
-	var aim_plane := Plane(Vector3.UP, global_position.y)
+	var mouse_pos: Vector2 = get_viewport().get_mouse_position()
+	var ray_origin: Vector3 = cam.project_ray_origin(mouse_pos)
+	var ray_dir: Vector3 = cam.project_ray_normal(mouse_pos)
+	var aim_plane: Plane = Plane(Vector3.UP, global_position.y)
 	var hit_pt: Variant = aim_plane.intersects_ray(ray_origin, ray_dir)
 	if hit_pt is Vector3:
 		return {"hit": true, "point": hit_pt as Vector3}
@@ -1018,7 +1019,7 @@ func can_melee_defend() -> bool:
 		return false
 	if not _is_aiming_held or not _is_melee_guarding:
 		return false
-	var prof := get_active_profile()
+	var prof: AttackProfile = get_active_profile()
 	if prof == null or prof.attack_kind != AttackProfile.AttackKind.MELEE:
 		return false
 	if _combat != null and _combat.is_attacking():
@@ -1033,7 +1034,7 @@ func is_parry_window_active() -> bool:
 func get_guard_facing_direction() -> Vector3:
 	if _is_aiming_held and _has_valid_aim_point and _last_aim_dir.length_squared() > 0.001:
 		return Vector3(_last_aim_dir.x, 0.0, _last_aim_dir.z).normalized()
-	var fwd := -global_transform.basis.z
+	var fwd: Vector3 = -global_transform.basis.z
 	fwd.y = 0.0
 	if fwd.length_squared() < 0.001:
 		return Vector3.FORWARD
@@ -1042,16 +1043,16 @@ func get_guard_facing_direction() -> Vector3:
 
 ## Checks whether an incoming threat direction (vector FROM Player TOWARD threat source) is inside ~150 deg front cone.
 func is_within_guard_cone(incoming_from_dir: Vector3) -> bool:
-	var flat := Vector3(incoming_from_dir.x, 0.0, incoming_from_dir.z)
+	var flat: Vector3 = Vector3(incoming_from_dir.x, 0.0, incoming_from_dir.z)
 	if flat.length_squared() < 0.0001:
 		return true
-	var guard_dir := get_guard_facing_direction()
-	var cos_limit := cos(deg_to_rad(GUARD_CONE_HALF_ANGLE_DEG))
+	var guard_dir: Vector3 = get_guard_facing_direction()
+	var cos_limit: float = cos(deg_to_rad(GUARD_CONE_HALF_ANGLE_DEG))
 	return guard_dir.dot(flat.normalized()) >= cos_limit
 
 
 func get_shield_world_position() -> Vector3:
-	var guard_dir := get_guard_facing_direction()
+	var guard_dir: Vector3 = get_guard_facing_direction()
 	if _combat != null:
 		return _combat.get_off_hand_world_position() + guard_dir * 0.14
 	return global_position + Vector3(0.0, 1.05, 0.0) + guard_dir * 0.45
@@ -1073,23 +1074,23 @@ func try_defend_projectile(
 	if not can_melee_defend():
 		return {"state": "none"}
 
-	var incoming_from := Vector3(-proj_dir.x, 0.0, -proj_dir.z)
+	var incoming_from: Vector3 = Vector3(-proj_dir.x, 0.0, -proj_dir.z)
 	if incoming_from.length_squared() < 0.0001:
 		incoming_from = Vector3(proj_pos.x - global_position.x, 0.0, proj_pos.z - global_position.z)
 	if not is_within_guard_cone(incoming_from):
 		return {"state": "none"}
 
-	var guard_dir := get_guard_facing_direction()
-	var shield_pos := get_shield_world_position()
+	var guard_dir: Vector3 = get_guard_facing_direction()
+	var shield_pos: Vector3 = get_shield_world_position()
 
 	if _parry_window_timer > 0.0:
 		# Perfect Parry Deflect -> 0 damage, reflect back at original shooter (or cursor aim if shooter is dead)
-		var deflect_dir := guard_dir
+		var deflect_dir: Vector3 = guard_dir
 		if shooter != null and is_instance_valid(shooter) and shooter is Node3D:
-			var shooter_dead := shooter.has_method("is_dead") and bool(shooter.call("is_dead"))
+			var shooter_dead: bool = shooter.has_method("is_dead") and bool(shooter.call("is_dead"))
 			if not shooter_dead:
-				var shooter_pos := (shooter as Node3D).global_position
-				var to_shooter := Vector3(shooter_pos.x - shield_pos.x, 0.0, shooter_pos.z - shield_pos.z)
+				var shooter_pos: Vector3 = (shooter as Node3D).global_position
+				var to_shooter: Vector3 = Vector3(shooter_pos.x - shield_pos.x, 0.0, shooter_pos.z - shield_pos.z)
 				if to_shooter.length_squared() > 0.001:
 					deflect_dir = to_shooter.normalized()
 
@@ -1097,8 +1098,8 @@ func try_defend_projectile(
 		HitFeedback.spawn_floating_text("DEFLECT!", shield_pos + Vector3(0.0, 0.62, 0.0), HitFeedback.FloatingTextType.DEFLECT)
 		phase_telemetry_changed.emit("PERFECT PARRY! Projectile Deflected (1.5x SPD / 2x DMG)")
 
-		var spawn_y := clampf(shield_pos.y, global_position.y + 0.95, global_position.y + 1.25)
-		var reflect_origin := Vector3(shield_pos.x, spawn_y, shield_pos.z) + deflect_dir * 0.28
+		var spawn_y: float = clampf(shield_pos.y, global_position.y + 0.95, global_position.y + 1.25)
+		var reflect_origin: Vector3 = Vector3(shield_pos.x, spawn_y, shield_pos.z) + deflect_dir * 0.28
 		return {
 			"state": "parry",
 			"new_shooter": self,
@@ -1108,11 +1109,11 @@ func try_defend_projectile(
 		}
 
 	# Normal Guard -> Destroy projectile at shield, apply data-driven Physical/Magic chip damage + damped knockback
-	var shield := get_active_shield()
+	var shield: ShieldProfile = get_active_shield()
 	if shield == null:
 		return {"state": "none"}
-	var chip_damage := shield.calculate_chip_damage(raw_damage, damage_type)
-	var push_dir := Vector3(proj_dir.x, 0.0, proj_dir.z)
+	var chip_damage: float = shield.calculate_chip_damage(raw_damage, damage_type)
+	var push_dir: Vector3 = Vector3(proj_dir.x, 0.0, proj_dir.z)
 	if push_dir.length_squared() < 0.001:
 		push_dir = -guard_dir
 	else:
@@ -1121,7 +1122,7 @@ func try_defend_projectile(
 	HitFeedback.trigger_guard_block(self, shield_pos, guard_dir)
 	HitFeedback.spawn_floating_text("BLOCKED", shield_pos + Vector3(0.0, 0.58, 0.0), HitFeedback.FloatingTextType.BLOCKED)
 	HitFeedback.spawn_damage_number(chip_damage, global_position + Vector3(0.0, 1.15, 0.0), self, false)
-	var dtype_str := "Magic" if damage_type == ShieldProfile.DamageType.MAGIC else "Physical"
+	var dtype_str: String = "Magic" if damage_type == ShieldProfile.DamageType.MAGIC else "Physical"
 	phase_telemetry_changed.emit("%s Guard (%s): -%d%% (%d Chip DMG)" % [
 		shield.shield_name,
 		dtype_str,
@@ -1151,14 +1152,14 @@ func try_defend_melee(
 	if not can_melee_defend():
 		return {"state": "none"}
 
-	var incoming_from := Vector3(attacker_origin.x - global_position.x, 0.0, attacker_origin.z - global_position.z)
+	var incoming_from: Vector3 = Vector3(attacker_origin.x - global_position.x, 0.0, attacker_origin.z - global_position.z)
 	if incoming_from.length_squared() < 0.0001:
 		incoming_from = Vector3(-attack_fwd.x, 0.0, -attack_fwd.z)
 	if not is_within_guard_cone(incoming_from):
 		return {"state": "none"}
 
-	var guard_dir := get_guard_facing_direction()
-	var shield_pos := get_shield_world_position()
+	var guard_dir: Vector3 = get_guard_facing_direction()
+	var shield_pos: Vector3 = get_shield_world_position()
 
 	if _parry_window_timer > 0.0:
 		# Perfect Parry -> 0 damage, cancel enemy swing, push back & Stagger enemy for 1.2s
@@ -1173,11 +1174,11 @@ func try_defend_melee(
 		}
 
 	# Normal Guard -> Data-driven chip damage from ShieldProfile + modular shield skill hook (e.g. Thorns)
-	var shield := get_active_shield()
+	var shield: ShieldProfile = get_active_shield()
 	if shield == null:
 		return {"state": "none"}
-	var chip_damage := shield.calculate_chip_damage(raw_damage, damage_type)
-	var light_kb := Vector3(raw_knockback_vec.x, 0.0, raw_knockback_vec.z) * shield.guard_knockback_mult
+	var chip_damage: float = shield.calculate_chip_damage(raw_damage, damage_type)
+	var light_kb: Vector3 = Vector3(raw_knockback_vec.x, 0.0, raw_knockback_vec.z) * shield.guard_knockback_mult
 	_apply_hp_loss_and_knockback(chip_damage, light_kb, false)
 	HitFeedback.trigger_guard_block(self, shield_pos, guard_dir)
 	HitFeedback.spawn_floating_text("BLOCKED", shield_pos + Vector3(0.0, 0.58, 0.0), HitFeedback.FloatingTextType.BLOCKED)
@@ -1211,16 +1212,16 @@ func _trigger_shield_melee_guard_skill(
 				return
 			if attacker == null or not is_instance_valid(attacker) or not (attacker is Node3D):
 				return
-			var enemy := attacker as Node3D
+			var enemy: Node3D = attacker as Node3D
 			if enemy.has_method("is_dead") and bool(enemy.call("is_dead")):
 				return
-			var thorns_damage := float(maxi(1, roundi(incoming_damage * shield.skill_value)))
-			var away_dir := enemy.global_position - global_position
+			var thorns_damage: float = float(maxi(1, roundi(incoming_damage * shield.skill_value)))
+			var away_dir: Vector3 = enemy.global_position - global_position
 			away_dir.y = 0.0
-			var kb_dir := away_dir.normalized() if away_dir.length_squared() > 0.001 else guard_dir
+			var kb_dir: Vector3 = away_dir.normalized() if away_dir.length_squared() > 0.001 else guard_dir
 			if enemy.has_method("take_damage"):
 				enemy.call("take_damage", thorns_damage, kb_dir * 3.0, self)
-			var impact_pos := enemy.global_position + Vector3(0.0, 1.15, 0.0)
+			var impact_pos: Vector3 = enemy.global_position + Vector3(0.0, 1.15, 0.0)
 			HitFeedback.flash_target_color(enemy, Color(1.0, 0.72, 0.25, 0.85), 0.08)
 			HitFeedback.spawn_hit_spark(impact_pos, Color(1.0, 0.65, 0.22, 1.0))
 			HitFeedback.spawn_damage_number(thorns_damage, impact_pos + Vector3(0.0, 0.40, 0.0), enemy, false)

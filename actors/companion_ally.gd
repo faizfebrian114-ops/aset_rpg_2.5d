@@ -13,7 +13,7 @@ extends CharacterBody3D
 signal health_changed(current_hp: float, max_hp: float)
 signal downed_changed(is_downed: bool)
 
-const FALLBACK_MODEL := preload("res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Characters/gltf/Ranger.glb")
+const FALLBACK_MODEL: PackedScene = preload("res://KayKit_Adventurers_2.0_FREE/KayKit_Adventurers_2.0_FREE/Characters/gltf/Ranger.glb")
 const ARENA_CLAMP_X: float = 10.8
 const ARENA_CLAMP_Z: float = 8.8
 const AI_DEFENSE_CONE_HALF_ANGLE_DEG: float = 80.0 # ~160 deg frontal defense cone
@@ -72,8 +72,8 @@ func _ready() -> void:
 	add_to_group("companions")
 	add_to_group("player_faction")
 
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
+	var col: CollisionShape3D = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
 	cap.radius = 0.36
 	cap.height = 1.45
 	col.shape = cap
@@ -99,6 +99,7 @@ func _ready() -> void:
 	_combat.character_body = self
 	_combat.faction = &"player"
 	_combat.auto_equip_profile_weapons = false
+	_combat.auto_bind_rig_on_ready = false
 	add_child(_combat)
 
 	_build_floating_ally_bar()
@@ -137,7 +138,7 @@ func apply_class_profile(profile: ClassProfile) -> void:
 		_model_instance.queue_free()
 		_model_instance = null
 
-	var model_packed := profile.get_model_scene()
+	var model_packed: PackedScene = profile.get_model_scene()
 	if model_packed == null:
 		model_packed = FALLBACK_MODEL
 	_model_instance = model_packed.instantiate() as Node3D
@@ -183,10 +184,10 @@ func _build_floating_ally_bar() -> void:
 	_hp_bar_root.position = Vector3(0.0, 2.05, 0.0)
 	add_child(_hp_bar_root)
 
-	var bg := MeshInstance3D.new()
-	var bg_quad := QuadMesh.new()
+	var bg: MeshInstance3D = MeshInstance3D.new()
+	var bg_quad: QuadMesh = QuadMesh.new()
 	bg_quad.size = Vector2(0.84, 0.095)
-	var bg_mat := StandardMaterial3D.new()
+	var bg_mat: StandardMaterial3D = StandardMaterial3D.new()
 	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bg_mat.albedo_color = Color(0.05, 0.09, 0.12, 0.88)
 	bg.mesh = bg_quad
@@ -195,9 +196,9 @@ func _build_floating_ally_bar() -> void:
 	_hp_bar_root.add_child(bg)
 
 	_hp_fill_mesh = MeshInstance3D.new()
-	var fill_quad := QuadMesh.new()
+	var fill_quad: QuadMesh = QuadMesh.new()
 	fill_quad.size = Vector2(0.78, 0.06)
-	var fill_mat := StandardMaterial3D.new()
+	var fill_mat: StandardMaterial3D = StandardMaterial3D.new()
 	fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fill_mat.albedo_color = Color(0.24, 0.90, 0.68, 1.0)
 	_hp_fill_mesh.mesh = fill_quad
@@ -210,7 +211,7 @@ func _build_floating_ally_bar() -> void:
 func _update_hp_bar_visual() -> void:
 	if _hp_fill_mesh == null or _hp_bar_root == null:
 		return
-	var ratio := clampf(current_hp / maxf(max_hp, 1.0), 0.0, 1.0)
+	var ratio: float = clampf(current_hp / maxf(max_hp, 1.0), 0.0, 1.0)
 	_hp_fill_mesh.scale.x = maxf(ratio, 0.001)
 	_hp_fill_mesh.position.x = -0.39 * (1.0 - ratio)
 	_hp_bar_root.visible = not _downed
@@ -302,18 +303,18 @@ func apply_combat_impulse(impulse: Vector3) -> void:
 
 
 func get_formation_world_position() -> Vector3:
-	var ref_leader := _resolve_leader()
+	var ref_leader: Node3D = _resolve_leader()
 	if ref_leader == null:
 		return global_position
 
-	var back := ref_leader.global_transform.basis.z
+	var back: Vector3 = ref_leader.global_transform.basis.z
 	back.y = 0.0
 	if back.length_squared() < 0.001:
 		back = Vector3.BACK
 	else:
 		back = back.normalized()
 
-	var right := ref_leader.global_transform.basis.x
+	var right: Vector3 = ref_leader.global_transform.basis.x
 	right.y = 0.0
 	if right.length_squared() < 0.001:
 		right = Vector3.RIGHT
@@ -338,14 +339,14 @@ func get_formation_world_position() -> Vector3:
 func _resolve_leader() -> Node3D:
 	if is_instance_valid(leader):
 		return leader
-	var p := get_tree().get_first_node_in_group("player")
+	var p: Node = get_tree().get_first_node_in_group("player")
 	if p is Node3D:
 		leader = p as Node3D
 	return leader
 
 
 func _physics_process(delta: float) -> void:
-	var cam := get_viewport().get_camera_3d()
+	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam != null and _hp_bar_root != null and _hp_bar_root.visible:
 		_hp_bar_root.global_rotation = cam.global_rotation
 
@@ -416,7 +417,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if _hit_flinch_timer <= 0.0:
-		var horiz_speed := Vector2(move_vel.x, move_vel.z).length()
+		var horiz_speed: float = Vector2(move_vel.x, move_vel.z).length()
 		if horiz_speed > 0.20:
 			if is_sprinting_catchup:
 				_play_base_anim(&"Running_A", 0.14)
@@ -597,7 +598,7 @@ func _find_nearest_engageable_enemy() -> Node3D:
 	var max_r2: float = combat_engage_radius * combat_engage_radius
 	var best: Node3D = null
 	var best_d2: float = INF
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node: Node in get_tree().get_nodes_in_group("enemies"):
 		if not (node is Node3D) or not is_instance_valid(node):
 			continue
 		if node.has_method("is_dead") and bool(node.call("is_dead")):
@@ -711,16 +712,16 @@ func _has_clear_shot_to(target: Node3D) -> bool:
 
 func _find_nearest_enemy() -> Node3D:
 	var best: Node3D = null
-	var best_d2 := INF
-	for node in get_tree().get_nodes_in_group("enemies"):
+	var best_d2: float = INF
+	for node: Node in get_tree().get_nodes_in_group("enemies"):
 		if not (node is Node3D) or not is_instance_valid(node):
 			continue
 		if node.has_method("is_dead") and bool(node.call("is_dead")):
 			continue
-		var enemy := node as Node3D
-		var dx := enemy.global_position.x - global_position.x
-		var dz := enemy.global_position.z - global_position.z
-		var d2 := dx * dx + dz * dz
+		var enemy: Node3D = node as Node3D
+		var dx: float = enemy.global_position.x - global_position.x
+		var dz: float = enemy.global_position.z - global_position.z
+		var d2: float = dx * dx + dz * dz
 		if d2 < best_d2:
 			best_d2 = d2
 			best = enemy
@@ -728,19 +729,19 @@ func _find_nearest_enemy() -> Node3D:
 
 
 func _compute_ally_separation(radius: float) -> Vector3:
-	var push := Vector3.ZERO
-	for node in get_tree().get_nodes_in_group("player_faction"):
+	var push: Vector3 = Vector3.ZERO
+	for node: Node in get_tree().get_nodes_in_group("player_faction"):
 		if node == self or not (node is Node3D) or not is_instance_valid(node):
 			continue
 		if node.has_method("is_dead") and bool(node.call("is_dead")):
 			continue
-		var other := node as Node3D
-		var diff := global_position - other.global_position
+		var other: Node3D = node as Node3D
+		var diff: Vector3 = global_position - other.global_position
 		diff.y = 0.0
-		var d := diff.length()
+		var d: float = diff.length()
 		if d < radius:
 			if d < 0.001:
-				var fallback_ang := float(slot_index + 1) * 2.1
+				var fallback_ang: float = float(slot_index + 1) * 2.1
 				push += Vector3(cos(fallback_ang), 0.0, sin(fallback_ang))
 			else:
 				push += (diff / d) * ((radius - d) / radius)

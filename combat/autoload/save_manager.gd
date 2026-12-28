@@ -19,6 +19,12 @@ const SAVE_FILE_PATH: String = "user://savegame.json"
 const SAVE_FILE_NAME: String = "savegame.json"
 const SAVE_VERSION: int = 1
 
+const TEMP_PATH: String = "user://savegame.tmp"
+const BACKUP_PATH: String = "user://savegame.bak"
+var _is_saving: bool = false
+var _load_failed: bool = false
+var _inventory_dirty: bool = false
+var _save_timer: Timer = Timer.new()
 var _diorama_mode_active: bool = false
 var _is_restoring_or_resetting: bool = false
 var _watched_modals: Array[Dictionary] = []
@@ -31,6 +37,10 @@ var _toast_tween: Tween = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_save_timer.one_shot = true
+	_save_timer.ignore_time_scale = true
+	add_child(_save_timer)
+	_save_timer.timeout.connect(flush_inventory_save)
 	_build_saved_toast_indicator()
 
 	PartyManager.tower_floor_cleared.connect(_on_tower_floor_cleared)
@@ -79,7 +89,7 @@ func get_save_summary() -> Dictionary:
 	var cls_profile: ClassProfile = PartyManager.get_class_by_id(StringName(class_id_str))
 	var cls_name: String = cls_profile.display_name if cls_profile != null else "Knight"
 	var gold_val: int = maxi(0, int(inv_data.get("gold", 0)))
-	var highest_floor: int = maxi(0, int(party_data.get("highest_tower_floor", 0)))
+	var highest_floor: int = clampi(int(party_data.get("highest_tower_floor", 0)), 0, PartyManager.MAX_TOWER_FLOOR)
 	var raw_recruited: Variant = party_data.get("recruited_companions", [])
 	var party_size: int = (raw_recruited as Array).size() if raw_recruited is Array else 0
 	var saved_at_str: String = String(data.get("saved_at", ""))
@@ -98,12 +108,24 @@ func get_save_summary() -> Dictionary:
 	}
 
 
-func save_game(reason: String = "") -> bool:
-	if _is_restoring_or_resetting:
-		return false
-	if _diorama_mode_active:
-		return false
+func mark_inventory_dirty() -> void:
+	if _diorama_mode_active or _is_restoring_or_resetting:
+		return
+	_inventory_dirty = true
+	_save_timer.start(0.4)
 
+
+func flush_inventory_save() -> void:
+	if _inventory_dirty and not _load_failed:
+		save_game("auto")
+
+
+func save_game(reason: String = "") -> bool:
+	if _is_saving or _is_restoring_or_resetting or _diorama_mode_active:
+		return false
+	if _load_failed and reason != "manual":
+		return false
+	_is_saving = true
 	var timestamp: String = Time.get_datetime_string_from_system(false, true)
 	var payload: Dictionary = {
 		"version": SAVE_VERSION,
@@ -113,26 +135,53 @@ func save_game(reason: String = "") -> bool:
 		"inventory": InventoryManager.serialize_state(),
 	}
 
-	var json_text: String = JSON.stringify(payload, "\t")
-	var file: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.WRITE)
+	var success: bool = _commit_save(JSON.stringify(payload, "\t"))
+	if success:
+		_inventory_dirty = false
+		_save_timer.stop()
+		_show_saved_toast()
+		AudioManager.play_sfx(&"save_chime", -2.5, 0.99, 1.02)
+		game_saved.emit(reason, timestamp)
+	else:
+		push_warning("SaveManager: Gagal menyimpan data.")
+	_is_saving = false
+	return success
+
+
+func _commit_save(json_text: String) -> bool:
+	var file: FileAccess = FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	if file == null:
-		var open_err: Error = FileAccess.get_open_error()
-		push_warning("SaveManager: Gagal membuka %s untuk menulis (error %d)." % [SAVE_FILE_PATH, int(open_err)])
+		return false
+	var written: bool = file.store_string(json_text)
+	file.flush()
+	var write_error: Error = file.get_error()
+	file.close()
+	if not written or write_error != OK:
+		return false
+	if FileAccess.get_file_as_string(TEMP_PATH) != json_text or _read_and_validate_save_data(TEMP_PATH).is_empty():
 		return false
 
-	file.store_string(json_text)
-	file.flush()
-	file.close()
-
-	_show_saved_toast()
-	AudioManager.play_sfx(&"save_chime", -2.5, 0.99, 1.02)
-	game_saved.emit(reason, timestamp)
-	return true
+	# Keep the primary in place until the atomic replacement succeeds.
+	var had_save: bool = FileAccess.file_exists(SAVE_FILE_PATH)
+	if had_save:
+		var staged_backup: String = BACKUP_PATH + ".tmp"
+		if DirAccess.copy_absolute(SAVE_FILE_PATH, staged_backup) != OK:
+			return false
+		if DirAccess.rename_absolute(staged_backup, BACKUP_PATH) != OK:
+			return false
+	if DirAccess.rename_absolute(TEMP_PATH, SAVE_FILE_PATH) == OK:
+		return true
+	if had_save and not FileAccess.file_exists(SAVE_FILE_PATH):
+		if DirAccess.copy_absolute(BACKUP_PATH, SAVE_FILE_PATH) != OK:
+			push_error("SaveManager: Restore gagal, backup tersedia di " + BACKUP_PATH)
+	return false
 
 
 func load_game() -> bool:
 	var validated: Dictionary = _read_and_validate_save_data()
-	if validated.is_empty():
+	_load_failed = validated.is_empty()
+	if _load_failed:
+		_save_timer.stop()
 		push_warning("SaveManager: File save tidak ditemukan atau korup, batal memuat.")
 		return false
 
@@ -155,7 +204,7 @@ func load_game() -> bool:
 				saved_recruited.append(StringName(r_elem as String))
 
 	var saved_cmd_mode: int = int(party_data.get("command_mode", 0))
-	var saved_highest_floor: int = maxi(0, int(party_data.get("highest_tower_floor", 0)))
+	var saved_highest_floor: int = clampi(int(party_data.get("highest_tower_floor", 0)), 0, PartyManager.MAX_TOWER_FLOOR)
 
 	var saved_gold: int = maxi(0, int(inv_data.get("gold", 0)))
 	var saved_weapon_id: StringName = StringName(String(inv_data.get("equipped_weapon_id", "")))
@@ -194,6 +243,8 @@ func load_game() -> bool:
 	)
 
 	_is_restoring_or_resetting = false
+	_inventory_dirty = false
+	_save_timer.stop()
 	_clear_all_modal_dirty_flags()
 	game_loaded.emit()
 	return true
@@ -210,11 +261,17 @@ func delete_save_and_reset_state() -> void:
 			if rm_err != OK:
 				push_warning("SaveManager: Gagal menghapus %s (error %d)." % [SAVE_FILE_PATH, int(rm_err)])
 
+	_load_failed = false
+	for path: String in [BACKUP_PATH, TEMP_PATH, BACKUP_PATH + ".tmp"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
 	PartyManager.reset_to_default_state()
 	InventoryManager.set_class_sync_suppressed(false)
 	InventoryManager.reset_starter_loadout()
 
 	_is_restoring_or_resetting = false
+	_inventory_dirty = false
+	_save_timer.stop()
 	_clear_all_modal_dirty_flags()
 	save_deleted.emit()
 
@@ -316,11 +373,19 @@ func _on_inventory_gold_mutated(_new_gold: int) -> void:
 # =============================================================================
 # SAFE JSON PARSING & VALIDATION (GODOT 4 FLOAT-INT & ARRAY SAFE)
 # =============================================================================
-func _read_and_validate_save_data() -> Dictionary:
-	if not FileAccess.file_exists(SAVE_FILE_PATH):
-		return {}
+func _has_required_sections(data: Dictionary) -> bool:
+	if not (data.get("party") is Dictionary) or not (data.get("inventory") is Dictionary):
+		return false
+	var inventory: Dictionary = data["inventory"] as Dictionary
+	var gold: Variant = inventory.get("gold")
+	var version: Variant = data.get("version", SAVE_VERSION)
+	if not (version is int or version is float) or float(version) != SAVE_VERSION:
+		return false
+	return (gold is int or gold is float) and is_finite(float(gold)) and inventory.get("backpack") is Array
 
-	var file: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.READ)
+
+func _read_and_validate_save_data(path: String = SAVE_FILE_PATH) -> Dictionary:
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return {}
 	var raw_text: String = file.get_as_text()
@@ -340,6 +405,8 @@ func _read_and_validate_save_data() -> Dictionary:
 		return {}
 
 	var root_dict: Dictionary = raw_root as Dictionary
+	if not _has_required_sections(root_dict):
+		return {}
 	var version_val: int = _extract_int(root_dict, "version", SAVE_VERSION, 1)
 	var saved_at_str: String = _extract_string(root_dict, "saved_at", "")
 
@@ -382,7 +449,7 @@ func _read_and_validate_save_data() -> Dictionary:
 
 	var cmd_mode_raw: int = _extract_int(party_in, "command_mode", 0, 0)
 	var cmd_mode_clean: int = 1 if cmd_mode_raw == 1 else 0
-	var highest_floor_clean: int = _extract_int(party_in, "highest_tower_floor", 0, 0)
+	var highest_floor_clean: int = clampi(_extract_int(party_in, "highest_tower_floor", 0, 0), 0, PartyManager.MAX_TOWER_FLOOR)
 
 	# Validate Inventory section
 	var inv_raw: Variant = root_dict.get("inventory", {})

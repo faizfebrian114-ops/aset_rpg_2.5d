@@ -65,8 +65,6 @@ const D_CANDLE_TRIPLE: PackedScene = preload("res://KayKit_Dungeon_Pack_1.1_FREE
 const D_TABLE_ALTAR: PackedScene = preload("res://KayKit_Dungeon_Pack_1.1_FREE/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/table_small_decorated_A.gltf")
 const D_BOTTLE_GREEN: PackedScene = preload("res://KayKit_Dungeon_Pack_1.1_FREE/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/bottle_A_green.gltf")
 
-const MAX_TOWER_FLOOR: int = 5
-
 const TOP_DOWN_CAM_OFFSET: Vector3 = Vector3(0.0, 14.5, 6.36)
 const TOP_DOWN_ANCHOR_Z_BIAS: float = -1.16
 const TOP_DOWN_LOOK_AHEAD_Y: float = 0.85
@@ -440,6 +438,8 @@ var _iron_gate_visual: Node3D = null
 var _iron_gate_blocker: StaticBody3D = null
 var _iron_gate_shape: CollisionShape3D = null
 var _iron_gate_open: bool = false
+var _iron_gate_tween: Tween = null
+var _gate_torch_tweens: Array[Tween] = []
 var _gate_torch_lights: Array[OmniLight3D] = []
 var _gate_torch_flames: Array[MeshInstance3D] = []
 
@@ -615,8 +615,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_pause_menu.open_menu()
 				get_viewport().set_input_as_handled()
 				return
-			elif kev.physical_keycode == KEY_N and not _is_any_modal_open():
-				var next_f: int = 1 if current_floor >= MAX_TOWER_FLOOR else (current_floor + 1)
+			elif OS.is_debug_build() and kev.physical_keycode == KEY_N and not _is_any_modal_open():
+				var next_f: int = 1 if current_floor >= PartyManager.MAX_TOWER_FLOOR else (current_floor + 1)
 				_transition_to_floor(next_f, false, true)
 				get_viewport().set_input_as_handled()
 				return
@@ -652,7 +652,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if child is SkeletonEnemy:
 				(child as SkeletonEnemy).ai_enabled = _ai_active
 		_update_ai_label()
-	elif event.is_action_pressed(&"respawn_enemies"):
+	elif OS.is_debug_build() and event.is_action_pressed(&"respawn_enemies"):
 		_transition_to_floor(current_floor, true, false)
 
 
@@ -1153,7 +1153,7 @@ func _transition_to_floor(target_floor: int, is_reset: bool, is_debug_jump: bool
 	if _is_floor_transitioning:
 		return
 	_is_floor_transitioning = true
-	var clamped_floor: int = clampi(target_floor, 1, MAX_TOWER_FLOOR)
+	var clamped_floor: int = clampi(target_floor, 1, PartyManager.MAX_TOWER_FLOOR)
 
 	if is_instance_valid(_player):
 		_player.set_ui_input_blocked(true)
@@ -1193,15 +1193,25 @@ func _clear_container_immediately(container: Node) -> void:
 
 
 func _apply_floor_setup(target_floor: int, is_reset: bool) -> void:
-	current_floor = clampi(target_floor, 1, MAX_TOWER_FLOOR)
+	current_floor = clampi(target_floor, 1, PartyManager.MAX_TOWER_FLOOR)
 	_floor_config = FLOOR_CONFIGS.get(current_floor, FLOOR_CONFIGS[1]) as Dictionary
 
-	# 1. Immediately purge dynamic nodes from previous floor BEFORE NavMesh re-bake
-	for drop_node: Node in get_tree().get_nodes_in_group("loot_pickups"):
-		if is_instance_valid(drop_node):
-			if drop_node.get_parent() != null:
-				drop_node.get_parent().remove_child(drop_node)
-			drop_node.queue_free()
+	# Stop old animations and bank loot before rebuilding the floor.
+	if _iron_gate_tween != null and _iron_gate_tween.is_valid():
+		_iron_gate_tween.kill()
+	_iron_gate_tween = null
+	for torch_tween: Tween in _gate_torch_tweens:
+		if torch_tween.is_valid():
+			torch_tween.kill()
+	_gate_torch_tweens.clear()
+
+	var spawn_marker: Node3D = get_node_or_null("SpawnMarkers/PlayerSpawn") as Node3D
+	var spawn_pos: Vector3 = spawn_marker.global_position if spawn_marker != null else Vector3(-1.8, 0.05, 14.2)
+	if is_instance_valid(_player):
+		for drop_node: Node in get_tree().get_nodes_in_group("loot_pickups"):
+			if drop_node is LootPickup and not drop_node.is_queued_for_deletion():
+				(drop_node as LootPickup).collect_before_transition(_player, spawn_pos)
+		SaveManager.flush_inventory_save()
 
 	for proj_node: Node in get_tree().get_nodes_in_group("projectiles"):
 		if is_instance_valid(proj_node):
@@ -1261,7 +1271,7 @@ func _apply_floor_setup(target_floor: int, is_reset: bool) -> void:
 		_victory_banner_panel.visible = false
 
 	# Update stairs prompt text for Floor 1..4 vs Floor 5 restart
-	if current_floor >= MAX_TOWER_FLOOR:
+	if current_floor >= PartyManager.MAX_TOWER_FLOOR:
 		if _next_floor_title_label != null:
 			_next_floor_title_label.text = "MULAI ULANG TOWER"
 		if _next_floor_prompt_label != null:
@@ -1283,8 +1293,6 @@ func _apply_floor_setup(target_floor: int, is_reset: bool) -> void:
 	_spawn_dungeon_encounters()
 
 	# 5. Reposition Player & Companions in Entry Hall
-	var spawn_marker: Node3D = get_node_or_null("SpawnMarkers/PlayerSpawn") as Node3D
-	var spawn_pos: Vector3 = spawn_marker.global_position if spawn_marker != null else Vector3(-1.8, 0.05, 14.2)
 	if is_instance_valid(_player):
 		_player.global_position = spawn_pos
 		_player.rotation_degrees.y = 0.0
@@ -1300,7 +1308,7 @@ func _apply_floor_setup(target_floor: int, is_reset: bool) -> void:
 				comp.revive_full()
 
 	if _debug_title_label != null:
-		_debug_title_label.text = "DUNGEON TOWER — LANTAI %d/%d DEBUG [F1 to Hide]" % [current_floor, MAX_TOWER_FLOOR]
+		_debug_title_label.text = "DUNGEON TOWER — LANTAI %d/%d DEBUG [F1 to Hide]" % [current_floor, PartyManager.MAX_TOWER_FLOOR]
 
 	AudioManager.play_bgm(&"dungeon")
 	_update_zone_banner()
@@ -1313,7 +1321,7 @@ func _apply_floor_setup(target_floor: int, is_reset: bool) -> void:
 		)
 	else:
 		InventoryManager.notify_message(
-			"Lantai %d/%d: %s" % [current_floor, MAX_TOWER_FLOOR, floor_sub],
+			"Lantai %d/%d: %s" % [current_floor, PartyManager.MAX_TOWER_FLOOR, floor_sub],
 			Color(0.86, 0.72, 1.0)
 		)
 
@@ -1569,8 +1577,8 @@ func _open_north_iron_gate() -> void:
 		_iron_gate_blocker.collision_layer = 0
 
 	if _iron_gate_visual != null:
-		var gtw: Tween = create_tween()
-		gtw.tween_property(_iron_gate_visual, "position:y", -3.85, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		_iron_gate_tween = create_tween()
+		_iron_gate_tween.tween_property(_iron_gate_visual, "position:y", -3.85, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 	for i: int in range(_gate_torch_flames.size()):
 		if is_instance_valid(_gate_torch_flames[i]):
@@ -1580,6 +1588,7 @@ func _open_north_iron_gate() -> void:
 		if is_instance_valid(t_light):
 			t_light.light_energy = 5.2
 			var ltw: Tween = create_tween()
+			_gate_torch_tweens.append(ltw)
 			ltw.tween_property(t_light, "light_energy", 2.55, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			_register_flicker_light(t_light, 2.55, 9.0, float(i) * 1.9, 7.8, 0.34)
 			HitFeedback.spawn_hit_spark(t_light.global_position, Color(1.0, 0.78, 0.28, 1.0))
@@ -1608,7 +1617,7 @@ func _on_vault_arena_cleared() -> void:
 		_boss_hud_panel.visible = false
 	AudioManager.play_bgm(&"dungeon")
 
-	if current_floor >= MAX_TOWER_FLOOR:
+	if current_floor >= PartyManager.MAX_TOWER_FLOOR:
 		_show_tower_conquered_banner()
 		InventoryManager.notify_message(
 			"TOWER CONQUERED! Peti Emas Agung, Portal Desa & Mulai Ulang Lantai 1 aktif!",
@@ -1812,7 +1821,7 @@ func _update_next_floor_trigger(delta: float) -> void:
 			_next_floor_prompt_root.visible = _next_floor_player_in_range
 		var prompt_txt: String = (
 			"[F] Mulai Ulang dari Lantai 1"
-			if current_floor >= MAX_TOWER_FLOOR
+			if current_floor >= PartyManager.MAX_TOWER_FLOOR
 			else ("[F] Lanjut ke Lantai %d" % (current_floor + 1))
 		)
 		_on_shared_interact_prompt_changed(&"next_floor_stairs", _next_floor_player_in_range, prompt_txt)
@@ -1822,7 +1831,7 @@ func _on_next_floor_stairs_interacted() -> void:
 	if _next_floor_toast_cooldown > 0.0:
 		return
 	_next_floor_toast_cooldown = 0.50
-	if current_floor >= MAX_TOWER_FLOOR:
+	if current_floor >= PartyManager.MAX_TOWER_FLOOR:
 		_transition_to_floor(1, true, false)
 	else:
 		_transition_to_floor(current_floor + 1, false, false)
@@ -2063,9 +2072,12 @@ func _bake_dungeon_navigation_mesh() -> void:
 	nav_mesh.geometry_collision_mask = 1
 	nav_mesh.cell_size = 0.20
 	nav_mesh.cell_height = 0.15
+	var map_rid: RID = _nav_region.get_navigation_map()
+	NavigationServer3D.map_set_cell_size(map_rid, nav_mesh.cell_size)
+	NavigationServer3D.map_set_cell_height(map_rid, nav_mesh.cell_height)
 	nav_mesh.agent_height = 1.80
-	nav_mesh.agent_radius = 0.45
-	nav_mesh.agent_max_climb = 0.35
+	nav_mesh.agent_radius = 0.40
+	nav_mesh.agent_max_climb = 0.30
 	nav_mesh.agent_max_slope = 45.0
 
 	var source_data: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()
@@ -2201,7 +2213,7 @@ func _update_zone_banner() -> void:
 	_zone_banner_label.text = "%s — Lantai %d/%d | Musuh Ruang: %d | Rekor: Lt.%d" % [
 		title,
 		current_floor,
-		MAX_TOWER_FLOOR,
+		PartyManager.MAX_TOWER_FLOOR,
 		room_enemies,
 		PartyManager.highest_tower_floor,
 	]
@@ -2667,7 +2679,7 @@ func _build_hud() -> void:
 	_debug_panel.add_child(dbg_vbox)
 
 	_debug_title_label = Label.new()
-	_debug_title_label.text = "DUNGEON TOWER — LANTAI %d/%d DEBUG [F1 to Hide]" % [current_floor, MAX_TOWER_FLOOR]
+	_debug_title_label.text = "DUNGEON TOWER — LANTAI %d/%d DEBUG [F1 to Hide]" % [current_floor, PartyManager.MAX_TOWER_FLOOR]
 	_debug_title_label.add_theme_color_override("font_color", Color(0.90, 0.72, 1.0))
 	_debug_title_label.add_theme_font_size_override("font_size", 13)
 	dbg_vbox.add_child(_debug_title_label)
@@ -2705,7 +2717,9 @@ func _build_hud() -> void:
 	dbg_controls.text = (
 		"Move: WASD / Arrows | Dodge/Roll: Tap Shift | Sprint: Hold Shift | Jump: Space\n"
 		+ "[LMB] Attack  [RMB] Parry / Special / Aim  [F] Interaksi  [I/B] Backpack\n"
-		+ "[Q] Order  [G] Guild  [T] AI  [R] Reset Lantai  [N] Next Floor  [Esc] Pause"
+		+ "[Q] Order  [G] Guild  [T] AI  "
+		+ ("[R] Reset Lantai  [N] Next Floor  " if OS.is_debug_build() else "")
+		+ "[Esc] Pause"
 	)
 	dbg_controls.add_theme_color_override("font_color", Color(0.82, 0.85, 0.92))
 	dbg_controls.add_theme_font_size_override("font_size", 11)

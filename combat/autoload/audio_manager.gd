@@ -58,6 +58,9 @@ var _bus_mutes: Dictionary = {
 	&"SFX": false,
 }
 
+var _bgm_tasks: Dictionary[StringName, int] = {}
+var _requested_bgm: StringName = &""
+var _requested_fade: float = DEFAULT_CROSSFADE_SEC
 var _bgm_cache: Dictionary = {}
 var _sfx_cache: Dictionary = {}
 var _last_sfx_usec: Dictionary = {}
@@ -84,6 +87,8 @@ func _ready() -> void:
 	_apply_all_buses_to_server()
 	for sfx_id: StringName in PREWARM_SFX_IDS:
 		_resolve_sfx_stream(sfx_id)
+	for track_id: StringName in [&"village", &"forest", &"dungeon", &"boss"]:
+		_resolve_bgm_stream(track_id)
 
 
 func _ensure_audio_buses() -> void:
@@ -278,6 +283,8 @@ func play_bgm(track_id: StringName, crossfade_sec: float = DEFAULT_CROSSFADE_SEC
 	if _bgm_player_a == null or _bgm_player_b == null:
 		_setup_players()
 
+	_requested_bgm = track_id
+	_requested_fade = crossfade_sec
 	var cur_player: AudioStreamPlayer = _get_current_bgm_player()
 	if _active_bgm_id == track_id and cur_player != null and cur_player.playing:
 		return
@@ -327,6 +334,7 @@ func play_bgm(track_id: StringName, crossfade_sec: float = DEFAULT_CROSSFADE_SEC
 
 
 func stop_bgm(fade_sec: float = DEFAULT_CROSSFADE_SEC) -> void:
+	_requested_bgm = &""
 	_active_bgm_id = &""
 	if _bgm_crossfade_tween != null and _bgm_crossfade_tween.is_valid():
 		_bgm_crossfade_tween.kill()
@@ -443,14 +451,65 @@ func _resolve_bgm_stream(track_id: StringName) -> AudioStream:
 	if _bgm_cache.has(track_id):
 		return _bgm_cache.get(track_id, null) as AudioStream
 
+	if _bgm_tasks.has(track_id):
+		return null
 	var id_str: String = String(track_id)
 	var stream: AudioStream = _try_load_external_bgm(id_str)
 	if stream == null:
-		stream = _synthesize_bgm_track(track_id)
+		_bgm_tasks[track_id] = WorkerThreadPool.add_task(_generate_bgm.bind(track_id))
+		return null
 
-	if stream != null:
-		_bgm_cache[track_id] = stream
+	_bgm_cache[track_id] = stream
 	return stream
+
+
+func _generate_bgm(track_id: StringName) -> void:
+	# Only local sample buffers and a new, unpublished resource are used here.
+	var stream: AudioStreamWAV = _synthesize_bgm_track(track_id)
+	_finish_bgm.call_deferred(track_id, stream)
+
+
+func _finish_bgm(track_id: StringName, stream: AudioStreamWAV) -> void:
+	if not _bgm_tasks.has(track_id):
+		return
+	WorkerThreadPool.wait_for_task_completion(_bgm_tasks[track_id])
+	_bgm_tasks.erase(track_id)
+	_bgm_cache[track_id] = stream
+	if _requested_bgm == track_id:
+		play_bgm(track_id, _requested_fade)
+
+
+func _exit_tree() -> void:
+	_requested_bgm = &""
+	if _bgm_crossfade_tween != null and _bgm_crossfade_tween.is_valid():
+		_bgm_crossfade_tween.kill()
+	_bgm_crossfade_tween = null
+	var players: Array[AudioStreamPlayer] = _sfx_pool.duplicate()
+	players.append(_bgm_player_a)
+	players.append(_bgm_player_b)
+	var had_stream: bool = false
+	for player: AudioStreamPlayer in players:
+		if is_instance_valid(player):
+			had_stream = had_stream or player.stream != null
+			player.stop()
+			player.stream = null
+	# stop() queues playback removal. Allow the mixer to retire references
+	# before shutdown, with a deadline for suspended audio drivers.
+	var deadline: int = Time.get_ticks_msec() + 120
+	var previous: float = AudioServer.get_time_since_last_mix()
+	var mixes: int = 0
+	while had_stream and mixes < 3 and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(1)
+		var elapsed: float = AudioServer.get_time_since_last_mix()
+		if elapsed < previous:
+			mixes += 1
+		previous = elapsed
+	for task_id: int in _bgm_tasks.values():
+		WorkerThreadPool.wait_for_task_completion(task_id)
+	_bgm_tasks.clear()
+	_bgm_cache.clear()
+	_sfx_cache.clear()
+	_last_sfx_usec.clear()
 
 
 func _resolve_sfx_stream(sfx_id: StringName) -> AudioStream:
