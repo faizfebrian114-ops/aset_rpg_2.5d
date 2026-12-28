@@ -10,10 +10,14 @@ const INK: Color = Color("111523")
 const MUTED: Color = Color("b7bdcc")
 const BLUE: Color = Color("78dbff")
 const RED: Color = Color("ff8973")
-const ICONS: Array[Texture2D] = [
-	preload("res://assets/ui/icon_melee.svg"), preload("res://assets/ui/icon_ranged.svg"),
-	preload("res://assets/ui/icon_bone.svg"), preload("res://assets/ui/icon_rogue.svg")
-]
+const BRASS: Color = Color("ab7840")
+const PANEL: Color = Color("10181df2")
+var _faces: Array[Texture2D] = []
+var _mode: int
+var _trail: Array[Vector3] = []
+@onready var _camera: Camera3D = get_viewport().get_camera_3d()
+var _titles: Array[String] = ["Move", "Attack", "", "", "End Turn"]
+var _icons: Dictionary[String, Texture2D] = {}
 
 var buttons: Array[Button] = []
 var _swap: Button
@@ -31,12 +35,24 @@ var _font: Font = ThemeDB.fallback_font
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(1280, 720)
-	var names: Array[String] = ["Move", "Attack", "Skill 1", "Skill 2", "End Turn"]
-	for i: int in range(names.size()):
-		var button: Button = _button(names[i], Vector2(313 + i * 190, 637), 180)
+	for i: int in range(8):
+		_faces.append(load("res://tactical/ui/portraits/face%d.png" % i) as Texture2D)
+	for id: String in ["rogue", "melee", "shield_badge", "magic", "ranged", "barbarian", "ruby", "elder_staff", "elven_bow", "shadow_fang", "shield_spikes"]:
+		_icons[id] = load("res://assets/ui/icon_" + id + ".svg") as Texture2D
+	var positions: Array[int] = [302, 408, 762, 906, 1126]
+	for i: int in range(positions.size()):
+		var button: Button = _button("", Vector2(positions[i], 625), 60)
+		button.flat = true
+		button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+		button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+		button.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
+		button.mouse_entered.connect(queue_redraw)
+		button.mouse_exited.connect(queue_redraw)
 		button.pressed.connect(action.emit.bind(i))
 		buttons.append(button)
-	_swap = _button("", Vector2(32, 480), 262)
+	_swap = _button("", Vector2(20, 659), 222)
+	_swap.size.y = 42
 	_swap.pressed.connect(swap.emit)
 	_reset = _button("Restart   [R]", Vector2(520, 370), 240)
 	_reset.pressed.connect(restart.emit)
@@ -90,21 +106,21 @@ func update_turn(order: Array[TacticalUnit], active: TacticalUnit, round_id: int
 	for i: int in range(buttons.size()):
 		var button: Button = buttons[i]
 		button.disabled = locked or (i == 0 and active.current_mp == 0) or (i in [1, 2, 3] and active.current_ap == 0)
-		button.add_theme_stylebox_override("normal", _box(Color("524027"), GOLD) if i == mode else _box(Color("222938"), Color("8b754d")))
-	buttons[0].text = "1   Move"
-	buttons[1].text = "2   Attack"
-	buttons[4].text = "Space  End Turn"
+
+	_mode = mode
+	_trail.clear()
+	_titles[2] = ""
+	_titles[3] = ""
 	for slot: int in range(2):
 		var button: Button = buttons[slot + 2]
-		button.text = "%d   —" % (3 + slot)
 		button.tooltip_text = ""
 		if slot < active.skills.size():
 			var skill: TacticalSkill = active.skills[slot]
 			var cd: int = skill.remaining(round_id)
-			button.text = "%d  %s" % [3 + slot, skill.title]
+			_titles[slot + 2] = skill.title
 			button.tooltip_text = skill.description + "\n1 AP   /   Cooldown %d rounds" % skill.cooldown
 			if cd > 0:
-				button.text += "\nCD %d" % cd
+				_titles[slot + 2] = "CD  %d" % cd
 				button.disabled = true
 	queue_redraw()
 
@@ -130,70 +146,121 @@ func _text(x: float, y: float, message: String, px: int, color: Color, width: fl
 	draw_string(_font, Vector2(x, y), message, HORIZONTAL_ALIGNMENT_LEFT, width, px, color)
 
 
+func trail(points: Array[Vector3]) -> void:
+	_trail = points
+	queue_redraw()
+
+
+func _center(x: float, y: float, title: String, px: int, color: Color, width: float) -> void:
+	var at: Vector2 = Vector2(x - width / 2, y)
+	draw_string_outline(_font, at, title, HORIZONTAL_ALIGNMENT_CENTER, width, px, 5, Color("080a10"))
+	draw_string(_font, at, title, HORIZONTAL_ALIGNMENT_CENTER, width, px, color)
+
+
+func _portrait(unit: TacticalUnit, at: Vector2, edge: float, selected: bool) -> void:
+	var tone: Color = BLUE if unit.team == TacticalUnit.Team.PARTY else RED
+	var rect: Rect2 = Rect2(at - Vector2.ONE * edge / 2, Vector2.ONE * edge)
+	draw_rect(rect.grow(5), Color("0a1014"))
+	draw_rect(rect.grow(3), GOLD if selected else tone.darkened(0.35))
+	draw_texture_rect_region(_faces[unit.role], rect, Rect2(32, 0, 81, 81))
+	draw_rect(Rect2(rect.position.x, rect.end.y - 5, edge, 5), INK)
+	draw_rect(Rect2(rect.position.x, rect.end.y - 5, edge * unit.current_hp / unit.max_hp, 5), tone)
+	if selected:
+		draw_set_transform(at + Vector2(0, edge / 2 + 4), PI / 4)
+		draw_rect(Rect2(-5, -5, 10, 10), GOLD)
+		draw_set_transform(Vector2.ZERO)
+
+
+func _hourglass(at: Vector2) -> void:
+	for side: int in [-1, 1]:
+		var edge: Vector2 = at + Vector2(0, 16 * side)
+		var dx: Vector2 = Vector2(12, 0)
+		draw_line(edge - dx, edge + dx, GOLD, 3, true)
+		draw_polyline(PackedVector2Array([edge - dx, at, edge + dx]), Color("d8f5ef"), 2, true)
+	draw_colored_polygon(PackedVector2Array([at, at + Vector2(-8, -10), at + Vector2(8, -10)]), GOLD)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(0, 8), at + Vector2(-9, 14), at + Vector2(9, 14)]), GOLD)
+
+
+func _actions() -> void:
+	var ids: Array[String] = ["rogue", "melee", "shield_badge", "magic", "hourglass"]
+	match _active.role:
+		TacticalUnit.Role.RANGER:
+			ids[1] = "ranged"
+			ids[2] = "elven_bow"
+			ids[3] = "ruby"
+		TacticalUnit.Role.MAGE:
+			ids[1] = "elder_staff"
+			ids[2] = "ruby"
+		TacticalUnit.Role.BARBARIAN:
+			ids[2] = "barbarian"
+		TacticalUnit.Role.ROGUE:
+			ids[2] = "shadow_fang"
+		TacticalUnit.Role.KNIGHT:
+			ids[3] = "shield_spikes"
+	draw_style_box(_box(PANEL, BRASS), Rect2(270, 640, 754, 75))
+	draw_line(Vector2(273, 645), Vector2(1021, 645), GOLD, 1)
+	for x: int in [272, 1022]:
+		draw_set_transform(Vector2(x, 677), PI / 4)
+		draw_rect(Rect2(-10, -10, 20, 20), BRASS)
+		draw_rect(Rect2(-7, -7, 14, 14), INK)
+		draw_rect(Rect2(-4, -4, 8, 8), GOLD)
+		draw_set_transform(Vector2.ZERO)
+	for i: int in range(buttons.size()):
+		var button: Button = buttons[i]
+		var at: Vector2 = button.position + Vector2(30, 30)
+		var lit: bool = not button.disabled and (i == _mode or button.is_hovered())
+		var tone: Color = GOLD if lit else BRASS
+		draw_circle(at, 31, INK)
+		draw_circle(at, 29, tone)
+		draw_circle(at, 26, Color("184b52") if lit else Color("172129"))
+		if ids[i] == "hourglass":
+			_hourglass(at)
+		else:
+			draw_texture_rect(_icons[ids[i]], Rect2(at - Vector2.ONE * 21, Vector2.ONE * 42), false)
+		if button.disabled:
+			draw_circle(at, 26, Color("080b10a0"))
+		if i < 4:
+			draw_circle(at + Vector2(-24, -19), 13, INK)
+			_center(at.x - 24, at.y - 13, str(i + 1), 16, GOLD, 30)
+		_center(at.x, 707, _titles[i] if i < 4 else "Space · End", 16, GOLD if lit else Color.WHITE, 154)
+	_portrait(_active, Vector2(548, 664), 78, true)
+	_center(672, 658, _active.unit_name, 19, GOLD, 163)
+	_center(672, 681, "HP %d / %d" % [_active.current_hp, _active.max_hp], 17, Color.WHITE, 150)
+	_center(672, 704, "AP %d   MP %d" % [_active.current_ap, _active.current_mp], 17, BLUE, 148)
+
+
 func _draw() -> void:
 	if _active == null:
 		return
-	draw_rect(Rect2(0, 0, 1280, 72), INK)
-	draw_line(Vector2(0, 72), Vector2(1280, 72), GOLD, 2)
-	_text(14, 30, "ROUND  %02d" % _round, 19, GOLD)
-	_text(14, 54, "INITIATIVE", 15, MUTED)
+	for i: int in range(1, _trail.size()):
+		draw_dashed_line(_camera.unproject_position(_trail[i - 1]) / scale, _camera.unproject_position(_trail[i]) / scale, Color("fff1ad"), 3, 8, true)
+	if not _trail.is_empty():
+		var target: Vector2 = _camera.unproject_position(_trail[-1]) / scale
+		draw_arc(target, 12, 0, TAU, 24, GOLD, 2, true)
+		draw_circle(target, 4, Color.WHITE)
+	var start: float = 640 - 31 * (_order.size() - 1)
 	for i: int in range(_order.size()):
 		var unit: TacticalUnit = _order[i]
-		var x: int = 130 + 127 * i
-		var accent: Color = BLUE if unit.team == TacticalUnit.Team.PARTY else RED
-		var current: bool = unit == _active
-		draw_style_box(_box(Color("3d3225") if current else Color("1d2432"), GOLD if current else Color("323847")), Rect2(x, 9, 122, 54))
-		var title: String = unit.unit_name.replace("Skel. ", "").replace("Skeleton ", "S. ")
-		_text(x + 7, 32, title, 16, accent)
-		_text(x + 7, 53, "INI %d  HP %d" % [unit.initiative, unit.current_hp], 14, MUTED)
-
-	_text(32, 145, "THE VAULT", 28, GOLD)
-	_text(32, 176, "Defeat all skeletons", 20, Color.WHITE)
-	draw_line(Vector2(32, 204), Vector2(306, 204), Color("564631"), 1.5)
-	_text(32, 239, "BATTLE LOG", 16, GOLD)
-	for i: int in range(_notes.size()):
-		_text(32, 273 + i * 32, _notes[i], 17, Color.WHITE if i == 0 else MUTED, 300)
-	_text(972, 147, "FIELD GUIDE", 17, GOLD)
-	_text(972, 184, "Move    /    1 MP per tile", 18, BLUE)
-	_text(972, 216, "Attack or skill    /    1 AP", 18, RED)
-	_text(972, 248, "Backstab    +30%", 18, MUTED)
-	_text(972, 280, "Pillar cover    −40%", 18, MUTED)
+		_portrait(unit, Vector2(start + 62 * i, 35), 54 if unit == _active else 46, unit == _active)
+		if unit == _inspected and unit != _active:
+			draw_rect(Rect2(start + 62 * i - 28, 7, 56, 56), GOLD, false, 3)
+	_center(start - 106, 42, "ROUND  %02d" % _round, 20, GOLD, 147)
+	_center(1142, 41, "Spikes up   −22 HP" if _round % 2 == 0 else "Spikes armed", 17, RED if _round % 2 == 0 else GOLD, 245)
 	var details: TacticalUnit = _inspected if _inspected != null else _active
-	var accent_color: Color = BLUE if details.team == TacticalUnit.Team.PARTY else RED
-	draw_style_box(_box(INK, Color("524532")), Rect2(964, 330, 282, 202))
-	_text(982, 362, details.unit_name, 21, accent_color)
-	_text(982, 394, "HP  %d / %d" % [details.current_hp, details.max_hp], 18, Color.WHITE)
-	_text(982, 422, "DMG  %d    Range  %d" % [details.base_damage, details.attack_range], 17, MUTED)
-	var index: int = 0
-	for effect: TacticalStatus in details.effects.values():
-		var x: int = 980 + 127 * (index % 2)
-		var y: int = 436 + 32 * floori(index / 2.0)
-		draw_style_box(_box(Color("302c26"), Color("685236")), Rect2(x, y, 119, 28))
-		_text(x + 9, y + 20, effect.label(_round), 16, GOLD)
-		index += 1
-	_text(972, 312, "Spikes up   −22 HP" if _round % 2 == 0 else "Spikes armed   /   next round", 17, RED if _round % 2 == 0 else GOLD)
-	_text(972, 564, "WASD   /   Pan camera", 17, MUTED)
-	_text(972, 588, "R   /   Restart battle", 17, MUTED)
-
-	draw_rect(Rect2(0, 601, 1280, 119), INK)
-	draw_line(Vector2(0, 601), Vector2(1280, 601), GOLD, 2)
-	draw_texture_rect(ICONS[_icon(_active.role)], Rect2(24, 625, 70, 70), false)
-	_text(105, 640, _active.unit_name, 24, GOLD)
-	_text(105, 667, "HP  %d / %d" % [_active.current_hp, _active.max_hp], 19, Color.WHITE)
-	_text(105, 695, "AP  %d / 2     MP  %d / %d" % [_active.current_ap, _active.current_mp, _active.move_range], 19, BLUE)
-	_text(313, 625, _hint, 18, GOLD, 945)
+	if details != _active or not details.effects.is_empty():
+		draw_style_box(_box(PANEL, BRASS), Rect2(20, 80, 230, 87 + 24 * details.effects.size()))
+		_text(34, 107, details.unit_name, 19, GOLD)
+		_text(34, 132, "HP %d / %d" % [details.current_hp, details.max_hp], 17, Color.WHITE)
+		_text(34, 155, "DMG %d    Range %d" % [details.base_damage, details.attack_range], 16, MUTED)
+		var y: int = 180
+		for effect: TacticalStatus in details.effects.values():
+			_text(34, y, "◆  " + effect.label(_round), 17, GOLD)
+			y += 24
+	for i: int in range(mini(3, _notes.size())):
+		_center(164, 633 - i * 23, _notes[i], 16, Color.WHITE if i == 0 else MUTED, 316)
+	_center(640, 608, _hint, 17, GOLD, 715)
+	_actions()
 	if not _result.is_empty():
 		draw_rect(Rect2(0, 0, 1280, 720), Color("080a13b0"))
 		draw_style_box(_box(INK, GOLD), Rect2(413, 246, 454, 220))
 		draw_string(_font, Vector2(413, 328), _result, HORIZONTAL_ALIGNMENT_CENTER, 454, 48, GOLD)
-
-
-func _icon(role: TacticalUnit.Role) -> int:
-	match role:
-		TacticalUnit.Role.KNIGHT, TacticalUnit.Role.BARBARIAN:
-			return 0
-		TacticalUnit.Role.RANGER, TacticalUnit.Role.MAGE:
-			return 1
-		TacticalUnit.Role.ROGUE:
-			return 3
-	return 2

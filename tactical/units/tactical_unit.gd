@@ -65,6 +65,7 @@ func setup(kind: Role, title: String, at: Vector2i, hp: int, mp: int, speed: int
 	_model = MODELS[role].instantiate() as Node3D
 	add_child(_model)
 	_model.rotation.y = PI
+	_model.scale = Vector3.ONE * 1.18
 	_animation = KayKitRigHelper.setup_rig_medium_animations(_model)
 	_play(&"Idle_A")
 	match role:
@@ -133,7 +134,7 @@ func _equip(asset: PackedScene, bone: StringName, angles: Vector3 = Vector3.ZERO
 
 
 func _build_marker() -> void:
-	var color: Color = Color("5bdcff") if team == Team.PARTY else Color("ff715b")
+	var color: Color = Color("7edccc") if team == Team.PARTY else Color("ec8264")
 	_marker = Node3D.new()
 	add_child(_marker)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
@@ -165,11 +166,11 @@ func _build_marker() -> void:
 		part.rotation.y = -side * 0.65
 	_bar = Sprite3D.new()
 	add_child(_bar)
-	_bar.position.y = 2.5
+	_bar.position.y = 2.9
 	_bar.offset.y = 10.0
 	_bar.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bar.no_depth_test = true
-	_bar.pixel_size = 0.02
+	_bar.pixel_size = 0.016
 	_bar.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_refresh_bar()
 
@@ -178,7 +179,7 @@ func _refresh_bar() -> void:
 	var image: Image = Image.create(76, 10, false, Image.FORMAT_RGBA8)
 	image.fill(Color("111424"))
 	var width: int = roundi(72.0 * current_hp / max_hp)
-	image.fill_rect(Rect2i(2, 2, width, 6), Color("5bdcff") if team == Team.PARTY else Color("ff715b"))
+	image.fill_rect(Rect2i(2, 2, width, 6), Color("7edccc") if team == Team.PARTY else Color("ec8264"))
 	_bar.texture = ImageTexture.create_from_image(image)
 
 

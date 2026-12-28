@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://tactical/core/tactical_combat_manager.gd" id="1_manager"]
+[ext_resource type="Script" path="res://tactical/grid/tavern.gd" id="4_inn"]
 [ext_resource type="Script" path="res://tactical/grid/tactical_grid.gd" id="2_grid"]
 [ext_resource type="Script" path="res://tactical/ui/tactical_hud.gd" id="3_hud"]
 
@@ -8,8 +9,8 @@
 background_mode = 1
 background_color = Color(0.034, 0.047, 0.082, 1)
 ambient_light_source = 3
-ambient_light_color = Color(0.76, 0.82, 1, 1)
-ambient_light_energy = 0.53
+ambient_light_color = Color(0.38, 0.68, 0.85, 1)
+ambient_light_energy = 0.42
 
 [sub_resource type="StandardMaterial3D" id="Stone"]
 albedo_color = Color(0.13, 0.14, 0.2, 1)
@@ -19,11 +20,22 @@ material = SubResource("Stone")
 size = Vector3(20.6, 0.6, 20.6)
 
 [sub_resource type="StandardMaterial3D" id="Bronze"]
-albedo_color = Color(0.8, 0.55, 0.25, 1)
+albedo_color = Color(0.34, 0.18, 0.07, 1)
 
 [sub_resource type="BoxMesh" id="Trim"]
 material = SubResource("Bronze")
 size = Vector3(20.25, 0.05, 20.25)
+
+[sub_resource type="Shader" id="Shade"]
+code = "shader_type canvas_item;
+void fragment() {
+	vec2 d = abs(UV - 0.5) * 2.0;
+	float edge = smoothstep(0.38, 1.23, length(d * vec2(1.19, 0.78)));
+	COLOR = vec4(0.012, 0.021, 0.053, edge * 0.79);
+}"
+
+[sub_resource type="ShaderMaterial" id="ShadeMaterial"]
+shader = SubResource("Shade")
 
 [node name="TacticalPrototype" type="Node3D"]
 script = ExtResource("1_manager")
@@ -32,29 +44,29 @@ script = ExtResource("1_manager")
 environment = SubResource("Vault")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-52, -35, 0)
-light_color = Color(1, 0.88, 0.72, 1)
-light_energy = 0.85
+rotation_degrees = Vector3(-36, -35, 0)
+light_color = Color(0.73, 0.92, 1, 1)
+light_energy = 0.76
 shadow_enabled = true
 directional_shadow_max_distance = 55.0
 
 [node name="AmberLight" type="OmniLight3D" parent="."]
 position = Vector3(-8, 3, -8)
 light_color = Color(1, 0.51, 0.18, 1)
-light_energy = 3.5
+light_energy = 1.8
 omni_range = 10.0
 
 [node name="IceLight" type="OmniLight3D" parent="."]
 position = Vector3(8, 3, 8)
 light_color = Color(0.22, 0.56, 1, 1)
-light_energy = 3.5
+light_energy = 1.8
 omni_range = 10.0
 
 [node name="Camera3D" type="Camera3D" parent="."]
-position = Vector3(0, 27.189, 13.53)
-rotation_degrees = Vector3(-65, 0, 0)
+position = Vector3(0, 22.294, 19.85)
+rotation_degrees = Vector3(-48, 0, 0)
 projection = 1
-size = 26.8
+size = 20.6
 current = true
 
 [node name="Dais" type="MeshInstance3D" parent="."]
@@ -70,10 +82,19 @@ position = Vector3(0, -0.36, 0)
 scale = Vector3(0.97, 1, 0.97)
 mesh = SubResource("Base")
 
+[node name="Tavern" type="Node3D" parent="."]
+script = ExtResource("4_inn")
+
 [node name="Grid" type="Node3D" parent="."]
 script = ExtResource("2_grid")
 
 [node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Vignette" type="ColorRect" parent="Interface"]
+material = SubResource("ShadeMaterial")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="HUD" type="Control" parent="Interface"]
 script = ExtResource("3_hud")

@@ -7,7 +7,7 @@ const SIZE: int = 10
 const STEP: float = 2.0
 const OUTSIDE: Vector2i = Vector2i(-1, -1)
 const PILLARS: Array[Vector2i] = [Vector2i(3, 3), Vector2i(6, 3), Vector2i(3, 6), Vector2i(6, 6)]
-const FLOOR: PackedScene = preload("res://KayKit_Dungeon_Pack_1.1_FREE/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/floor_tile_small.gltf")
+const FLOOR: PackedScene = preload("res://KayKit_Dungeon_Pack_1.1_FREE/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/floor_wood_small.gltf")
 const PILLAR: PackedScene = preload("res://KayKit_Dungeon_Pack_1.1_FREE/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/pillar_decorated.gltf")
 
 const TRAPS: Array[Vector2i] = [Vector2i(2, 5), Vector2i(5, 4), Vector2i(7, 5)]
@@ -17,18 +17,25 @@ var _plates: Array[MeshInstance3D] = []
 var _tips: Array[MeshInstance3D] = []
 var _clouds: Dictionary[Vector2i, MeshInstance3D] = {}
 var _warning: StandardMaterial3D = _tint(Color("ff7325da"))
+var _border: ImmediateMesh = ImmediateMesh.new()
+var _edge: StandardMaterial3D = _tint(Color("88f5e4db"))
 var cells: Array[Vector2i] = []
 var occupants: Dictionary[Vector2i, Node3D] = {}
 var _paths: AStarGrid2D = AStarGrid2D.new()
 var _tiles: Dictionary[Vector2i, MeshInstance3D] = {}
-var _blue: StandardMaterial3D = _tint(Color("409aff82"))
-var _trail: StandardMaterial3D = _tint(Color("72ddffb0"))
+var _blue: StandardMaterial3D = _tint(Color("35dbfc24"))
+var _trail: StandardMaterial3D = _tint(Color("bcfff347"))
 var _aim: StandardMaterial3D = _tint(Color("ff5c4bc0"))
-var _red: StandardMaterial3D = _tint(Color("ff44448c"))
-var _gold: StandardMaterial3D = _tint(Color("ffcf48a0"))
+var _red: StandardMaterial3D = _tint(Color("ff44443a"))
+var _gold: StandardMaterial3D = _tint(Color("ffd85c75"))
 
 
 func _ready() -> void:
+	var outline: MeshInstance3D = MeshInstance3D.new()
+	add_child(outline)
+	outline.mesh = _border
+	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_edge.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_paths.region = Rect2i(0, 0, SIZE, SIZE)
 	_paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	_paths.default_compute_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
@@ -36,7 +43,7 @@ func _ready() -> void:
 	_paths.update()
 	var stone: StandardMaterial3D = null
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2.ONE * 1.88
+	plane.size = Vector2.ONE * 1.99
 	for z: int in range(SIZE):
 		for x: int in range(SIZE):
 			var cell: Vector2i = Vector2i(x, z)
@@ -47,16 +54,14 @@ func _ready() -> void:
 				var slab: MeshInstance3D = child as MeshInstance3D
 				if stone == null:
 					stone = slab.get_active_material(0).duplicate() as StandardMaterial3D
-					stone.albedo_color = Color("707992")
+					stone.albedo_color = Color("588895")
 				slab.material_override = stone
 			floor_tile.position = grid_to_world(cell) - Vector3.UP * 0.05
-			floor_tile.scale = Vector3(0.977, 1.0, 0.977)
-			floor_tile.rotation.y = ((x + 3 * z) % 4) * PI / 2.0
 			if cell in PILLARS:
 				var pillar: Node3D = PILLAR.instantiate() as Node3D
 				add_child(pillar)
 				pillar.position = grid_to_world(cell)
-				pillar.scale = Vector3(0.8, 0.62, 0.8)
+				pillar.scale = Vector3(0.8, 0.46, 0.8)
 				_paths.set_point_solid(cell)
 			var overlay: MeshInstance3D = MeshInstance3D.new()
 			add_child(overlay)
@@ -144,6 +149,10 @@ func has_cover(a: Vector2i, b: Vector2i) -> bool:
 
 
 func highlight(options: Array[Vector2i], attacking: bool, selected: Vector2i, hover: Vector2i) -> void:
+	if attacking:
+		_border.clear_surfaces()
+	else:
+		_outline(options, selected)
 	for cell: Vector2i in cells:
 		var tile: MeshInstance3D = _tiles[cell]
 		var focused: bool = cell == selected or cell == hover
@@ -182,7 +191,7 @@ func _build_traps() -> void:
 		spike.height = 0.8
 		for x: int in range(-1, 2):
 			for z: int in range(-1, 2):
-				var tip: MeshInstance3D = _mesh(cell, spike, Color("fff0c0"))
+				var tip: MeshInstance3D = _mesh(cell, spike, Color("c78149"))
 				tip.position += Vector3(x * 0.46, 0, z * 0.46)
 				_tips.append(tip)
 	set_round(1)
@@ -191,7 +200,7 @@ func _build_traps() -> void:
 func set_round(round_id: int) -> void:
 	spikes_up = round_id % 2 == 0
 	for plate: MeshInstance3D in _plates:
-		plate.material_override = _tint(Color("ef2222cc") if spikes_up else Color("ff931acf"))
+		plate.material_override = _tint(Color("ef2222cc") if spikes_up else Color("f088263a"))
 		plate.material_override.render_priority = 1
 	for tip: MeshInstance3D in _tips:
 		tip.scale.y = 1.0 if spikes_up else 0.17
@@ -225,3 +234,23 @@ func smoky_line(a: Vector2i, b: Vector2i) -> bool:
 func warn(cell: Vector2i) -> void:
 	_tiles[cell].show()
 	_tiles[cell].material_override = _warning
+
+
+func _outline(options: Array[Vector2i], selected: Vector2i) -> void:
+	_border.clear_surfaces()
+	if options.is_empty():
+		return
+	_border.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _edge)
+	for cell: Vector2i in options + [selected]:
+		for direction: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			if cell + direction in options or cell + direction == selected:
+				continue
+			var normal: Vector3 = Vector3(direction.x, 0, direction.y)
+			var center: Vector3 = grid_to_world(cell) + normal + Vector3.UP * 0.04
+			var tangent: Vector3 = Vector3.UP.cross(normal)
+			var a: Vector3 = center - tangent
+			var b: Vector3 = center + tangent
+			var width: Vector3 = normal * 0.065
+			for point: Vector3 in [a, b, b - width, a, b - width, a - width]:
+				_border.surface_add_vertex(point)
+	_border.surface_end()

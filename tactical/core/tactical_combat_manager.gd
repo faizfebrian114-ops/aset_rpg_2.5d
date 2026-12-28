@@ -105,6 +105,8 @@ func _process(delta: float) -> void:
 	)
 	_pan = (_pan + direction * delta * 5.0).clamp(Vector2(-1.1, -0.45), Vector2(1.1, 0.45))
 	camera.position = _home + Vector3(_pan.x, 0, _pan.y)
+	if direction != Vector2.ZERO:
+		hud.queue_redraw()
 	if not busy and result.is_empty():
 		var cell: Vector2i = _pick(get_viewport().get_mouse_position())
 		if cell != _hover:
@@ -197,12 +199,16 @@ func _refresh() -> void:
 
 
 func _preview() -> void:
+	var points: Array[Vector3] = []
 	grid.highlight(_options, mode != Mode.MOVE, active.cell, _hover)
 	var message: String = "Move   /   Choose a blue tile"
 	if mode == Mode.MOVE:
 		if _routes.has(_hover):
 			var path: Array[Vector2i] = _routes[_hover]
 			grid.trace(path, false, _hover)
+			points.append(active.position)
+			for tile: Vector2i in path:
+				points.append(grid.grid_to_world(tile))
 			message = "Move   /   %d MP" % path.size()
 			var previous: Vector2i = active.cell
 			var threats: int = 0
@@ -243,6 +249,7 @@ func _preview() -> void:
 				grid.trace(area, true, _hover)
 	if mode != Mode.MOVE and _options.is_empty():
 		message += "   /   No target"
+	hud.trail(points)
 	hud.inspect(_unit(_hover))
 	hud.hint(message)
 
